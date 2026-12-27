@@ -1,0 +1,45 @@
+src/characters/dragon.blood
+  s_d5a6cf6a2c31ae::t_dc66b206edaa27 119
+src/city/community.blood
+  s_d5a6cf6a2c31ae::t_dc66b206edaa27 37,41,83
+src/city/title.blood
+  s_d5a6cf6a2c31ae::t_dc66b206edaa27 68,148,167,170-171
+src/animation/motion.blood
+  s_d5a6cf6a2c31ae::t_dc66b206edaa27 6-39,42,78,81-82,97,100,102-103,110-112,117,119,121,128-130,132-133,137,139,142,144,146-148,154,156-161,167
+src/scene.blood
+  s_d5a6cf6a2c31ae::t_dc66b206edaa27 45-48,70-73,75
+src/city/construction.blood
+  s_d5a6cf6a2c31ae::t_dc66b206edaa27 158
+src/city/industry.blood
+  s_d5a6cf6a2c31ae::t_dc66b206edaa27 44,56,61,85-86,120,155-156
+src/city/riverside.blood
+  s_d5a6cf6a2c31ae::t_dc66b206edaa27 73,80,109
+src/city/startups.blood
+  s_d5a6cf6a2c31ae::t_dc66b206edaa27 23,48,86
+src/characters/parakeet.blood
+  s_d5a6cf6a2c31ae::t_dc66b206edaa27 47,50,53
+src/city/castle.blood
+  s_d5a6cf6a2c31ae::t_dc66b206edaa27 31-32,148
+src/animation/traffic.blood
+  s_d5a6cf6a2c31ae::t_dc66b206edaa27 61,102,118-119,121-129,133-134,182,203,219
+src/characters/wings.blood
+  s_d5a6cf6a2c31ae::t_dc66b206edaa27 65-66,75-76,94
+src/city/offices.blood
+  s_d5a6cf6a2c31ae::t_dc66b206edaa27 103-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "31350dbc45c10d9ca40c6ef4c9f40eef0b84aafb",
+  "prompts": {},
+  "sessions": {
+    "s_d5a6cf6a2c31ae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b7e6-2cf5-7390-8150-f66f18407dc9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "perkzen <73199603+perkzen@users.noreply.github.com>"
+    }
+  }
+}
