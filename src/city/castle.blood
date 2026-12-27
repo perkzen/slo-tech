@@ -28,7 +28,8 @@ priv fn exchange(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, mark
         pile.shape(0xffee8d, at(0.0, h + 0.036, 0.0), bloodshot.mesh_torus(0.277, 0.016, 32, 6))
         pile.word(0xb87511, at(0.0, h + 0.039, 0.169).pitch(-HALF_PI), sign_bit(), 0.336)
         let base = top.add(v((i.to_f32() - 2.0) * 0.812, 0.045, 0.347))
-        city.place(pile.bake(mut g), bloodshot.Transform3D.at(base), Motion { kind: .Stack, start: 4.49 + 0.106 * i.to_f32(), a: h + 0.12, b: i.to_f32() * 0.055 })
+        city.place(pile.bake(mut g), bloodshot.Transform3D.at(base),
+            Motion { kind: .Stack { height: h + 0.12, delay: i.to_f32() * 0.055 }, start: 4.49 + 0.106 * i.to_f32() })
     }
 }
 
@@ -144,6 +145,6 @@ priv fn pennant(mut city: City, mut g: bloodshot.Geometry3D, anchor: bloodshot.V
         piece.triangle(2, 1, 3)
         let k = Kit {}
         k.put(mut g, move piece, bloodshot.Transform3D {}, fabric)
-        city.place(move k, bloodshot.Transform3D.at(anchor).yaw(0.332), Motion { kind: .Flag, a: lo, b: hi })
+        city.place(move k, bloodshot.Transform3D.at(anchor).yaw(0.332), Motion { kind: .Flag { lo, hi } })
     }
 }

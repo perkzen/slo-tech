@@ -58,7 +58,7 @@ priv fn ferry(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove, frame: 
     for i in 0..9u64 {
         b.box(if i % 2 == 0 { color } else { PAPER }, v(-0.554 + i.to_f32() * 0.13, 0.294, 0.0), v(0.129, 0.019, 0.425))
     }
-    city.place(b.town(mut g)?, frame, Motion { kind: .Boat, a: 1.32 })
+    city.place(b.town(mut g)?, frame, Motion { kind: .Boat { speed: 1.32 } })
 }
 
 /// Small triangular road frames. The hub, fork, saddle and pedals move as
@@ -99,7 +99,7 @@ priv fn cycle_lane(mut city: City, mut g: bloodshot.Geometry3D) {
             for part in 0..2u64 {
                 let link = Batch {}
                 link.tube(if part == 0 { INK } else { 0xc47b54 }, v(0.0, 0.0, 0.0), v(0.0, -0.137, 0.0), if part == 0 { 0.023 } else { 0.018 })
-                city.place(link.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Cycle, start: t, a: side, b: part.to_f32() })
+                city.place(link.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Pedal { side, lower: part == 1 }, start: t })
             }
         }
         bike.tube(INK, v(-0.094, 0.287, 0.0), v(0.0, 0.119, 0.0), 0.011)
@@ -115,19 +115,23 @@ priv fn cycle_lane(mut city: City, mut g: bloodshot.Geometry3D) {
     }
 }
 
-pub fn cyclist(m: Motion, t: f32) -> bloodshot.Transform3D {
-    let x = -7.55 + 1.984 * (t - m.start)
+pub fn cyclist(t: f32, start: f32) -> bloodshot.Transform3D {
+    let x = -7.55 + 1.984 * (t - start)
     let ramp = narrow(std.f32.abs(x + 7.55), 0.596, 0.721)
-    let frame = at(x, -0.004 + ramp * 0.059, 13.306)
-    if m.a == 0.0 { return frame }
-    let a = 12.02 * (t + m.start)
-    let hip = v(-0.056, 0.296, m.a * 0.039)
-    let foot = v(0.046 * m.a * std.f32.cos(a), 0.119 - 0.046 * m.a * std.f32.sin(a), hip.z)
+    at(x, -0.004 + ramp * 0.059, 13.306)
+}
+
+/// Solve the two rigid leg segments from the pedal position.
+pub fn pedal(t: f32, start: f32, side: f32, lower: bool) -> bloodshot.Transform3D {
+    let frame = cyclist(t, start)
+    let a = 12.02 * (t + start)
+    let hip = v(-0.056, 0.296, side * 0.039)
+    let foot = v(0.046 * side * std.f32.cos(a), 0.119 - 0.046 * side * std.f32.sin(a), hip.z)
     let d = foot.sub(hip)
     let arc = std.f32.sqrt(std.f32.max(0.0, 0.137 * 0.137 - d.dot(d) * 0.25))
     let knee = hip.add(d.mul(0.5)).add(v(-d.y, d.x, 0.0).unit().mul(arc))
-    let p = if m.b == 0.0 { hip } else { knee }
-    let q = if m.b == 0.0 { knee } else { foot }
+    let p = if !lower { hip } else { knee }
+    let q = if !lower { knee } else { foot }
     let axis = p.sub(q).unit()
     let link = bloodshot.Transform3D { origin: p, x: v(axis.y, -axis.x, 0.0), y: axis, z: v(0.0, 0.0, 1.0) }
     bloodshot.Transform3D.compose(frame, link)
@@ -175,7 +179,7 @@ priv fn hold_up(mut city: City, mut g: bloodshot.Geometry3D, lpp: Kit) fails { b
         diversion.block(INK, at(0.924, 0.906 + 0.073 * sign, 0.102).rotated_about(v(0.0, 0.0, 1.0), -0.73 * sign), v(0.242, 0.083, 0.042))
     }
     let road_sign = -2.126f32
-    city.place(diversion.bake(mut g), at(road_sign, 0.049, 11.344).yaw(0.204), Motion { kind: .Detour, start: 2.963, a: 1.36 })
+    city.place(diversion.bake(mut g), at(road_sign, 0.049, 11.344).yaw(0.204), Motion { kind: .Detour { height: 1.36 }, start: 2.963 })
 }
 
 pub fn traffic(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove, lpp: Kit) fails { bloodshot.Error } {
@@ -196,7 +200,7 @@ pub fn traffic(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove, lpp: K
                 vehicle(mut b, pos, seed, (i + 2 * j + 3 * k) % 5 == 0, lpp)
                 if seed % 3 != 1 { vehicle(mut b, pos - 1.13, seed + 2, false, lpp) }
             }
-            city.place(b.town(mut g)?, frame, Motion { kind: .Car, a: 3.088 })
+            city.place(b.town(mut g)?, frame, Motion { kind: .Car { speed: 3.088 } })
         }
     }
     // The two street grids have a 2.5 s period. Offsets in road units
@@ -212,7 +216,7 @@ pub fn traffic(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove, lpp: K
                 let pos = (i.to_f32() - 5.0) * 8.56 + 0.233 + chance(i, j) * 0.58 + phase[j * 2 + k]
                 vehicle(mut b, pos, i * 71 + j * 193 + k * 17, i == 3 && j == k + 1, lpp)
             }
-            city.place(b.town(mut g)?, frame, Motion { kind: .Car, a: 3.424 })
+            city.place(b.town(mut g)?, frame, Motion { kind: .Car { speed: 3.424 } })
         }
     }
     ferry(mut city, mut g, grove, at(-23.3, -0.512, RIVER + 0.46), 0x167568)?

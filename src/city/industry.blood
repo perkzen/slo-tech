@@ -41,7 +41,7 @@ priv fn studio(mut city: City, mut g: bloodshot.Geometry3D, marks: Marks) {
         let x = 1.0 + i.to_f32() * 0.45
         b.box(0x528334, v(x, top + 0.087, 0.64), v(0.37, 0.17, 0.30))
     }
-    city.place(b.bake(mut g), at(-19.42, 0.046, 1.59), Motion { kind: .Lift, start: 0.08, a: top + 0.42 })
+    city.place(b.bake(mut g), at(-19.42, 0.046, 1.59), Motion { kind: .Lift { height: top + 0.42 }, start: 0.08 })
     // A pink piggy bank with cat ears folds up. The slot swallows a euro.
     let badge = Batch {}
     let pink = 0xfe0250u32
@@ -53,12 +53,12 @@ priv fn studio(mut city: City, mut g: bloodshot.Geometry3D, marks: Marks) {
     }
     badge.word(PAPER, at(0.0, 0.23, 0.041), sign_seven(), 0.86)
     badge.box(INK, v(0.0, 1.267, -0.055), v(0.84, 0.021, 0.176))
-    city.place(badge.bake(mut g), at(-20.77, 0.058 + top, 1.54).yaw(0.27), Motion { kind: .Pivot, start: 0.38, a: top + 0.42 })
+    city.place(badge.bake(mut g), at(-20.77, 0.058 + top, 1.54).yaw(0.27), Motion { kind: .Pivot { height: top + 0.42 }, start: 0.38 })
     let token = Batch {}
     token.shape(GOLD, at(0.0, 0.0, -0.057).pitch(HALF_PI), puck(0.47, 0.108, 0.025))
     token.shape(0xffde5c, at(0.0, 0.0, 0.059).pitch(HALF_PI), bloodshot.mesh_torus(0.402, 0.015, 56, 8))
     token.word(0x9b5511, at(0.0, -0.281, 0.053), sign_money(), 0.56)
-    city.place(token.bake(mut g), at(-20.89, top + 0.39, 1.13).yaw(0.27), Motion { kind: .Bounce, start: 0.91, a: 6.85 })
+    city.place(token.bake(mut g), at(-20.89, top + 0.39, 1.13).yaw(0.27), Motion { kind: .Bounce { height: 6.85 }, start: 0.91 })
 }
 
 priv fn finder(mut city: City, mut g: bloodshot.Geometry3D, marks: Marks) {
@@ -82,7 +82,8 @@ priv fn finder(mut city: City, mut g: bloodshot.Geometry3D, marks: Marks) {
     tag.shape(METAL, at(0.0, 0.145, 0.0).yaw(HALF_PI).pitch(HALF_PI), bloodshot.mesh_torus(0.176, 0.025, 38, 8))
     tag.tube(0xdcdcdc, v(0.0, 0.273, -0.33), v(0.0, 0.273, 0.013), 0.043)
     tag.logo(marks.chipolo, at(0.0, -0.411, 0.065), 0.633, 0.007)
-    city.place(tag.bake(mut g), bloodshot.Transform3D.compose(p, at(1.56, 1.536, 0.38)), Motion { kind: .Swing, a: 0.33, b: 5.2, c: 0.5 })
+    city.place(tag.bake(mut g), bloodshot.Transform3D.compose(p, at(1.56, 1.536, 0.38)),
+        Motion { kind: .Swing { angle: 0.33, frequency: 5.2, phase: 0.5 } })
 }
 
 pub fn workshops(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove, marks: Marks) {
@@ -116,7 +117,7 @@ priv fn academy(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove, marks
             grove.person(mut b, v(tx, h + 0.006, z), i * 19 + k)
         }
     }
-    city.place(b.bake(mut g), at(-11.48, 0.046, 1.61), Motion { kind: .Lift, start: 1.48, a: 3.28 })
+    city.place(b.bake(mut g), at(-11.48, 0.046, 1.61), Motion { kind: .Lift { height: 3.28 }, start: 1.48 })
     let wheel = Batch {}
     let blue = 0x2a6afeu32
     wheel.shape(blue, at(0.0, 0.0, -0.087).pitch(HALF_PI), puck(0.852, 0.174, 0.038))
@@ -151,7 +152,8 @@ priv fn arm(mut city: City, mut g: bloodshot.Geometry3D, p: bloodshot.V3, side: 
         b.box(0xf6b541, palm.add(v(0.0, -0.407, 0.0)), v(0.366, 0.37, 0.395))
         b.box(PAPER, palm.add(v(0.0, -0.407, 0.202)), v(0.209, 0.135, 0.022))
     }
-    city.place(b.bake(mut g), bloodshot.Transform3D.at(p), Motion { kind: .Crane, a: 0.91 * side, b: 3.15, c: 1.1 + side })
+    city.place(b.bake(mut g), bloodshot.Transform3D.at(p),
+        Motion { kind: .Crane { angle: 0.91 * side, frequency: 3.15, phase: 1.1 + side } })
 }
 
 pub fn campus(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove, marks: Marks) {

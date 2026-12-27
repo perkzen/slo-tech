@@ -65,7 +65,7 @@ priv fn row(mut city: City, mut g: bloodshot.Geometry3D, glyphs: [Glyph], second
         // Each roof reaches the top of its stroke on a percussion hit.
         let cue = if second { 7.92 + i.to_f32() * 0.179 - 0.267 } else { 6.49 + i.to_f32() * 0.358 - 0.303 }
         let duration = if second { 0.452f32 } else { 0.541 }
-        city.place(b.bake(mut g), at(0.0, 0.075, front), Motion { kind: .Tower, start: cue, a: total + 0.28, b: duration })
+        city.place(b.bake(mut g), at(0.0, 0.075, front), Motion { kind: .Tower { height: total + 0.28, duration }, start: cue })
     }
 }
 
@@ -145,7 +145,7 @@ priv fn island(mut b: Batch) {
     }
 }
 
-priv fn pletna(mut b: Batch, pose: bloodshot.Transform3D) {
+priv fn canopy_boat(mut b: Batch, pose: bloodshot.Transform3D) {
     b.shape(0x9a4f20, pose.scaled(0.191, 0.034, 0.054), bloodshot.Mesh3D.icosphere(1.0, 2u32))
     for i in 0..5u64 {
         let q = bloodshot.Transform3D.compose(pose, at((i.to_f32() - 2.0) * 0.037, 0.069, 0.0))
@@ -164,8 +164,9 @@ priv fn island_lake(mut city: City, mut g: bloodshot.Geometry3D, mut roof: Batch
         let q = p.add(v(1.08 * std.f32.cos(a) * r, 0.003, 0.807 * std.f32.sin(a) * r))
         roof.box(if i % 3 == 0 { 0xa2e9dd } else { 0x3dcbd1 }, q, v(0.037 + 0.081 * chance(i, 19), 0.004, 0.013))
     }
-    pletna(mut roof, bloodshot.Transform3D.at(p.add(v(-0.667, 0.021, 0.37))).yaw(-0.2))
+    canopy_boat(mut roof, bloodshot.Transform3D.at(p.add(v(-0.667, 0.021, 0.37))).yaw(-0.2))
     let small = Batch {}
     island(mut small)
-    city.place(small.bake(mut g), bloodshot.Transform3D.at(p.add(v(0.0, 0.075, front))), Motion { kind: .Rise, start: 7.319, a: 1.075 })
+    city.place(small.bake(mut g), bloodshot.Transform3D.at(p.add(v(0.0, 0.075, front))),
+        Motion { kind: .Rise { height: 1.075 }, start: 7.319 })
 }

@@ -20,7 +20,7 @@ priv fn slate(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, top: f3
         bloodshot.Mesh3D.extrude_polygon(icon, [], bloodshot.ExtrudeOptions { depth: 0.031 }))
     let hinge = bloodshot.Transform3D.compose(pose, at(-0.735, 0.822, 0.0))
     lid.tube(0xff9ecf, v(0.047, -0.019, -0.091), v(0.047, -0.019, 0.102), 0.067)
-    city.place(lid.bake(mut g), bloodshot.Transform3D.compose(frame, hinge), Motion { kind: .Clap, start: exit_at, a: 5.46 })
+    city.place(lid.bake(mut g), bloodshot.Transform3D.compose(frame, hinge), Motion { kind: .Clap { drop: 5.46 }, start: exit_at })
 }
 
 /// Dots sampled along contour lines rise into a three-peaked mountain.
@@ -45,7 +45,7 @@ priv fn survey(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, top: f
         }
         let base = at(0.0, top + 0.056, -0.296).yaw(0.293)
         city.place(cloud.bake(mut g), bloodshot.Transform3D.compose(frame, base),
-            Motion { kind: .Summit, start: exit_at, a: 4.61 + layer.to_f32() * 0.102 })
+            Motion { kind: .Summit { scan_start: 4.61 + layer.to_f32() * 0.102 }, start: exit_at })
     }
 }
 
@@ -83,5 +83,5 @@ pub fn residency(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove, id: 
         fascia(mut site, inlay(mut g, "flai")?, 0xffffff, sign, 2.412, 1.123, 1.598)
         survey(mut city, mut g, mut site, h, frame, exit_at)
     }
-    city.place(site.town(mut g)?, frame, Motion { kind: .Parcel, start: exit_at, a: 4.93 })
+    city.place(site.town(mut g)?, frame, Motion { kind: .Parcel { depth: 4.93 }, start: exit_at })
 }

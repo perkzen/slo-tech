@@ -155,6 +155,6 @@ pub fn old_works(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove) need
         }
         else if i == 4 { hayrack(mut b, grove) }
         else { yard_stock(mut b, grove, i * 3 + 157) }
-        city.place(b.town(mut g)?, center, Motion { kind: .Parcel, start, a: 1.91 })
+        city.place(b.town(mut g)?, center, Motion { kind: .Parcel { depth: 1.91 }, start })
     }
 }

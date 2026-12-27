@@ -116,7 +116,7 @@ priv fn broadcast(mut city: City, mut g: bloodshot.Geometry3D, origin: bloodshot
             signal.shape(paint, at(0.0, 0.0, z), bloodshot.Mesh3D.extrude_polygon(ring, [],
                 bloodshot.ExtrudeOptions { depth: 0.098, bevel: 0.019, bevel_segments: 2u32 }))
         }
-        city.place(signal.bake(mut g), plane, Motion { kind: .Beacon, start: 2.147 + 0.155 * i.to_f32(), a: i.to_f32() })
+        city.place(signal.bake(mut g), plane, Motion { kind: .Beacon { index: i.to_f32() }, start: 2.147 + 0.155 * i.to_f32() })
     }
 }
 

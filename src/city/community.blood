@@ -34,11 +34,11 @@ priv fn meetup(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove, marks:
         b.block(navy, bloodshot.Transform3D.compose(clock, tick), v(0.025, 0.056, 0.016))
     }
     b.tube(INK, clock.point(v(0.0, 0.0, 0.151)), clock.point(v(-0.15, -0.26, 0.151)), 0.039)
-    city.place(b.bake(mut g), base, Motion { kind: .Lift, start: 2.98, a: 2.77 })
+    city.place(b.bake(mut g), base, Motion { kind: .Lift { height: 2.77 }, start: 2.98 })
     let hand = Batch {}
     hand.tube(INK, v(0.0, 0.0, 0.168), v(0.0, 0.426, 0.168), 0.026)
     hand.tube(0x3f95fc, v(0.0, 0.0, 0.162), v(0.0, 0.0, 0.199), 0.063)
-    city.place(hand.bake(mut g), bloodshot.Transform3D.compose(base, clock), Motion { kind: .Minute, start: 2.98, a: 2.77 })
+    city.place(hand.bake(mut g), bloodshot.Transform3D.compose(base, clock), Motion { kind: .Minute { height: 2.77 }, start: 2.98 })
 }
 
 priv fn radio(mut city: City, mut g: bloodshot.Geometry3D, marks: Marks) {
@@ -80,7 +80,7 @@ priv fn radio(mut city: City, mut g: bloodshot.Geometry3D, marks: Marks) {
         b.shape(coal, pose, puck(0.338, 0.053, 0.011))
     }
     b.block(METAL, bloodshot.Transform3D.compose(mic, at(0.0, 1.072, 0.32)), v(0.101, 0.612, 0.042))
-    city.place(b.bake(mut g), origin, Motion { kind: .Lift, start: 3.505, a: 2.67 })
+    city.place(b.bake(mut g), origin, Motion { kind: .Lift { height: 2.67 }, start: 3.505 })
 }
 
 priv fn garden(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove, marks: Marks) fails { bloodshot.Error } {

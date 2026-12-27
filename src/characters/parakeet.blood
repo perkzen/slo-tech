@@ -44,13 +44,13 @@ pub fn bird_pose(t: f32, part: BirdPart) -> bloodshot.Transform3D {
 priv fn mascot(mut city: City, mut g: bloodshot.Geometry3D) needs { std.sys.Fs } fails { bloodshot.Error } {
     let face = Batch {}
     face.logo(inlay(mut g, "parakeet-head")?, at(0.07162, 0.17011, 0.0), 0.85639, 0.219)
-    city.place(face.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Flight, part: .Head })
+    city.place(face.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Flight { part: .Head } })
     let breast = Batch {}
     breast.logo(inlay(mut g, "parakeet-chest")?, at(0.12676, -0.32789, -0.012), 0.55958, 0.147)
-    city.place(breast.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Flight, part: .Breast })
+    city.place(breast.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Flight { part: .Breast } })
     let mantle = Batch {}
     mantle.logo(inlay(mut g, "parakeet-wing")?, at(-0.22769, -0.33508, 0.02), 0.54461, 0.087)
-    city.place(mantle.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Flight, part: .Coverts })
+    city.place(mantle.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Flight { part: .Coverts } })
     plumage(mut city, mut g)
 }
 

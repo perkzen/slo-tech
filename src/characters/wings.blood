@@ -62,7 +62,8 @@ priv fn fan(mut city: City, mut g: bloodshot.Geometry3D, bead: bloodshot.Mesh3D,
         let p = at(-0.198 - 0.034 * u, 0.009, side * (0.146 + 0.103 * u)).yaw(side * (0.267 + 0.036 * u))
         inner.shape(dark, p.scaled(0.194, 0.057, 0.091), bead)
     }
-    city.place(inner.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Flight, part: if side > 0.0 { .NearWing } else { .FarWing } })
+    city.place(inner.bake(mut g), bloodshot.Transform3D {},
+        Motion { kind: .Flight { part: if side > 0.0 { .NearWing } else { .FarWing } } })
     let outer = Batch {}
     let ink = [0x008c36u32, 0x008736, 0x008335, 0x007832, 0x007033]
     for k in 0..5u64 {
@@ -71,7 +72,8 @@ priv fn fan(mut city: City, mut g: bloodshot.Geometry3D, bead: bloodshot.Mesh3D,
         outer.shape(ink[k], feather.scaled(0.087, 0.043, 0.341 - u * 0.019), bead)
     }
     outer.shape(0x169936, at(-0.014, 0.02, side * 0.073).scaled(0.209, 0.064, 0.228), bead)
-    city.place(outer.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Flight, part: if side > 0.0 { .NearTips } else { .FarTips } })
+    city.place(outer.bake(mut g), bloodshot.Transform3D {},
+        Motion { kind: .Flight { part: if side > 0.0 { .NearTips } else { .FarTips } } })
 }
 
 pub fn plumage(mut city: City, mut g: bloodshot.Geometry3D) {
@@ -89,7 +91,7 @@ pub fn plumage(mut city: City, mut g: bloodshot.Geometry3D) {
         let colour = [0x066638u32, 0x008337, 0x1d9e3a]
         body.shape(colour[k], plume.scaled(0.441, 0.069, 0.083), bead)
     }
-    city.place(body.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Flight, part: .Torso })
+    city.place(body.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Flight { part: .Torso } })
     fan(mut city, mut g, bead, -1.0)
     fan(mut city, mut g, bead, 1.0)
 }

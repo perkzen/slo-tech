@@ -42,10 +42,10 @@ pub fn build_world(mut g: bloodshot.Geometry3D, shot: Shot) -> FilmWorld needs {
 /// together. The main camera and the regular panorama always use film time.
 priv fn poster_time(m: Motion, now: f32) -> f32 {
     match m.kind {
-        .Guard | .Jaw | .Beacon => 3.113
-        .Detour | .Car | .Boat | .Cycle | .Queue => 4.857
-        .Clap => 4.017
-        .Summit => 5.57
+        .Guard | .Jaw | .Beacon { .. } => 3.113
+        .Detour { .. } | .Car { .. } | .Boat { .. } | .Cycle | .Pedal { .. } | .Queue => 4.857
+        .Clap { .. } => 4.017
+        .Summit { .. } => 5.57
         .Medallion => 8.999
         _ => now
     }
@@ -67,12 +67,12 @@ priv fn expose(r: FilmWorld, mut s: bloodshot.Scene3D, now: f32, shutter: f32) {
         let t = if r.city.poster { poster_time(m, now) } else { now }
         if m.kind is .Glint && (t + shutter < m.start || t > m.start + 0.172) { continue }
         if m.kind is .Print && t + shutter < m.start { continue }
-        if m.kind is .Flight && folded(m.part, t, shutter) { continue }
-        if m.kind is .Beacon && (t + shutter < m.start || t > 3.89) { continue }
-        if m.kind is .Rise && t + shutter < m.start { continue }
-        if m.kind is .Pivot && t + shutter < m.start { continue }
+        if m.kind is .Flight { part } && folded(part, t, shutter) { continue }
+        if m.kind is .Beacon { .. } && (t + shutter < m.start || t > 3.89) { continue }
+        if m.kind is .Rise { .. } && t + shutter < m.start { continue }
+        if m.kind is .Pivot { .. } && t + shutter < m.start { continue }
         if m.kind is .Exam && t + shutter < 1.48 { continue }
-        if (m.kind is .Parcel || m.kind is .Derrick || m.kind is .Clap || m.kind is .Summit) && t > m.start + 0.38 { continue }
+        if (m.kind is .Parcel { .. } || m.kind is .Derrick || m.kind is .Clap { .. } || m.kind is .Summit { .. }) && t > m.start + 0.38 { continue }
         let still = m.kind is .Still
         let a = bloodshot.Transform3D.compose(block.frame, motion(m, t))
         let z = bloodshot.Transform3D.compose(block.frame, motion(m, t + shutter))
