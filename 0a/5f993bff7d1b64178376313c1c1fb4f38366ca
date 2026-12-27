@@ -1,0 +1,67 @@
+.gitignore
+  s_d5a6cf6a2c31ae::t_32fa8344166f28 1-16
+README.md
+  s_d5a6cf6a2c31ae::t_b1f687736073e2 1-7
+src/examples/flagship/dolina/architecture.blood
+  s_d5a6cf6a2c31ae::t_da0586425cb24e 1-139
+src/examples/flagship/dolina/bled.blood
+  s_d5a6cf6a2c31ae::t_c46ce549dbf53b 1-90
+src/examples/flagship/dolina/blocks.blood
+  s_d5a6cf6a2c31ae::t_6e0db92da78cb2 1-255
+src/examples/flagship/dolina/brands.blood
+  s_d5a6cf6a2c31ae::t_ecd6ab00f842c2 1-54
+src/examples/flagship/dolina/campus.blood
+  s_d5a6cf6a2c31ae::t_fc2885b0f3da72 1-85
+src/examples/flagship/dolina/cast.blood
+  s_d5a6cf6a2c31ae::t_6c9488ebce1339 1-118
+src/examples/flagship/dolina/flight.blood
+  s_d5a6cf6a2c31ae::t_e0e8755dae1c3b 1-229
+src/examples/flagship/dolina/hillside.blood
+  s_d5a6cf6a2c31ae::t_a4de3138ef46d0 1-149
+src/examples/flagship/dolina/incubator.blood
+  s_d5a6cf6a2c31ae::t_ae5387ba30f9c0 1-143
+src/examples/flagship/dolina/main.blood
+  s_d5a6cf6a2c31ae::t_f00854aec10cc6 1-207
+src/examples/flagship/dolina/neighbourhoods.blood
+  s_d5a6cf6a2c31ae::t_8999fb4ec3eead 1-140
+src/examples/flagship/dolina/parts.blood
+  s_d5a6cf6a2c31ae::t_6c97e4ebd963f2 1-108
+src/examples/flagship/dolina/quays.blood
+  s_d5a6cf6a2c31ae::t_6fa69bf85e7fac 1-161
+src/examples/flagship/dolina/roofscape.blood
+  s_d5a6cf6a2c31ae::t_e57c25516e5d2f 1-100
+src/examples/flagship/dolina/signs.blood
+  s_d5a6cf6a2c31ae::t_7397a17e070241 1-141
+src/examples/flagship/dolina/streets.blood
+  s_d5a6cf6a2c31ae::t_8440b3b5cfb21a 1-126
+src/examples/flagship/dolina/title.blood
+  s_d5a6cf6a2c31ae::t_7799353e801763 1-92
+src/examples/flagship/dolina/traffic.blood
+  s_d5a6cf6a2c31ae::t_1b7c2d3b678168 1-220
+src/examples/flagship/dolina/waterfront.blood
+  s_d5a6cf6a2c31ae::t_039cf63d2b6223 1-109
+src/examples/flagship/dolina/west.blood
+  s_d5a6cf6a2c31ae::t_d03e12d726f6a5 1-98
+src/examples/flagship/dolina/yard.blood
+  s_d5a6cf6a2c31ae::t_01affd2a78af8f 1-186
+src/examples/flagship/dolina/zmaj.blood
+  s_d5a6cf6a2c31ae::t_e0dc956a19928c 1-161
+src/examples/flagship/slotech.blood
+  s_d5a6cf6a2c31ae::t_823d0694082859 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0a5f993bff7d1b64178376313c1c1fb4f38366ca",
+  "prompts": {},
+  "sessions": {
+    "s_d5a6cf6a2c31ae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b7e6-2cf5-7390-8150-f66f18407dc9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "perkzen <73199603+perkzen@users.noreply.github.com>"
+    }
+  }
+}
