@@ -10,6 +10,7 @@ renders/
 *.m4a
 *.aac
 *.mp4
+!/docs/slo-tech.mp4
 *.mov
 *.flac
 *.mkv

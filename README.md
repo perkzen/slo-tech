@@ -2,6 +2,8 @@
 
 A ten-second flight across a miniature Slovenian tech scene. A parakeet peels off a rooftop sign, crosses the river district and lands at a camera-equipped feeder. Seven buildings rise one letter at a time. Look inside the **O** for the island church.
 
+[Download the finished film](https://github.com/perkzen/slo-tech/raw/refs/heads/main/docs/slo-tech.mp4) · MP4 · 1080p · 60 fps · 66 MB
+
 [![The SLO TECH skyline with the river, rooftop companies and red title towers](docs/city.webp)](docs/city.webp)
 
 The city, characters, light and camera motion are written in [Blood](https://github.com/anomalyco/blood) and rendered with [Bloodshot](https://github.com/anomalyco/bloodshot). The scene runs at 60 frames per second. Every frame can be rendered independently.
@@ -29,7 +31,7 @@ Open `renders/frame-448.png`. On the first build, [the setup script](scripts/set
 | `make poster` | Render the full city at 5376 × 2688 |
 | `make portrait` | Photograph the bird from the feeder at frame 533 |
 
-The render is silent by default. To include a local soundtrack you have permission to use, save a ten-second, 48 kHz stereo PCM WAV at `assets/audio/soundtrack.wav`. The Makefile detects it each time you render. Audio and renders are ignored by Git.
+The [finished film](docs/slo-tech.mp4) includes audio. New renders are silent by default. To include a local soundtrack you have permission to use, save a ten-second, 48 kHz stereo PCM WAV at `assets/audio/soundtrack.wav`. The Makefile detects it each time you render. Git ignores `assets/audio/` and `renders/`.
 
 ## Change the film
 

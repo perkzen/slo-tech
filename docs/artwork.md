@@ -53,4 +53,4 @@ Models are embedded-texture glTF files. The links below identify the source page
 - The flag on the castle uses [official Slovenian flag artwork](https://www.gov.si/assets/vladne-sluzbe/PROTOKOL/Foto-splosno-Protokol/Zastava/Zastava-Republike-Slovenije.png).
 - The feeder’s photo is a render of the same scene. Rebuild it with `make portrait` and copy `renders/portrait.png` to `assets/textures/snapshot.png` after changing the bird.
 
-No audio is distributed here.
+The [finished film](slo-tech.mp4) includes audio from the opening titles of *Silicon Valley*.
