@@ -1,0 +1,64 @@
+src/city/startups.blood
+  s_d5a6cf6a2c31ae::t_88754484b116ef 1
+docs/artwork.md
+  s_d5a6cf6a2c31ae::t_4a01cdd8ed6ab1 1-56
+src/city/offices.blood
+  s_d5a6cf6a2c31ae::t_7d021e58958248 1-7,10-20,22-105
+  s_d5a6cf6a2c31ae::t_c7e9ec5b50c5b7 8-9,21
+src/geometry/logos.blood
+  s_d5a6cf6a2c31ae::t_88754484b116ef 55-60
+src/city/bridges.blood
+  s_d5a6cf6a2c31ae::t_4fb48425616b4d 128-130,155-156
+  s_d5a6cf6a2c31ae::t_288b472ad39f5f 104
+src/animation/camera.blood
+  s_d5a6cf6a2c31ae::t_ad703927f1548b 12,15
+  s_d5a6cf6a2c31ae::t_fb2eb87d129e9e 23-24,29
+  s_d5a6cf6a2c31ae::t_b66b4999bb090d 11
+src/city/industry.blood
+  s_d5a6cf6a2c31ae::t_88754484b116ef 1-180
+src/city/architecture.blood
+  s_d5a6cf6a2c31ae::t_8ee0b103066668 140-259
+src/city/riverside.blood
+  s_d5a6cf6a2c31ae::t_88754484b116ef 63-113
+  s_d5a6cf6a2c31ae::t_3828482c6fc2b3 1-40,43-49,51,53-60,62
+  s_d5a6cf6a2c31ae::t_a2b35018fc8e90 41-42,50,52,61
+src/main.blood
+  s_d5a6cf6a2c31ae::t_be61737f7a00b8 4,6,54-55,57
+src/scene.blood
+  s_d5a6cf6a2c31ae::t_63edd37468e534 4-5,7-10,16,27,38,63
+  s_d5a6cf6a2c31ae::t_431c3a7f1a461f 19-20
+src/city/title.blood
+  s_d5a6cf6a2c31ae::t_b3a7268cc825b5 84-171
+README.md
+  s_d5a6cf6a2c31ae::t_77848efc463f93 5-6,31,47
+scripts/build
+  s_d5a6cf6a2c31ae::t_74490003d9a0ec 20-25
+src/animation/motion.blood
+  s_d5a6cf6a2c31ae::t_619a2e08f07de6 6,73
+src/animation/traffic.blood
+  s_d5a6cf6a2c31ae::t_f44bc1fddb8568 177
+src/characters/wings.blood
+  s_d5a6cf6a2c31ae::t_c1b3e5cec0acee 36,81,83,90
+src/city/blocks.blood
+  s_d5a6cf6a2c31ae::t_660d2c97a0745d 82-84,106-108,118
+src/city/castle.blood
+  s_d5a6cf6a2c31ae::t_2bb299ce18297b 105-107
+src/city/construction.blood
+  s_d5a6cf6a2c31ae::t_06780f67771c7b 9,48-50,126,128-134,152-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2dfbf7e1dccd2fc46af4689167704e168d5af474",
+  "prompts": {},
+  "sessions": {
+    "s_d5a6cf6a2c31ae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b7e6-2cf5-7390-8150-f66f18407dc9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "perkzen <73199603+perkzen@users.noreply.github.com>"
+    }
+  }
+}
