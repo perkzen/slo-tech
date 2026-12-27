@@ -1,0 +1,23 @@
+.gitignore
+  s_d5a6cf6a2c31ae::t_45ef108df7a0e3 13
+docs/artwork.md
+  s_d5a6cf6a2c31ae::t_45ef108df7a0e3 56
+README.md
+  s_d5a6cf6a2c31ae::t_45ef108df7a0e3 5-6,34
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f60d3f3d29614d271ae546c429b5a9fe233d04b8",
+  "prompts": {},
+  "sessions": {
+    "s_d5a6cf6a2c31ae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b7e6-2cf5-7390-8150-f66f18407dc9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "perkzen <73199603+perkzen@users.noreply.github.com>"
+    }
+  }
+}
