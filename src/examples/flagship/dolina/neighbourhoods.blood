@@ -1,0 +1,140 @@
+/// Parks, courtyards, rooftop services and the people along the quays.
+namespace bloodshot.dolina
+
+pub struct Grove { pub crown: bloodshot.Mesh3D, pub shrub: bloodshot.Mesh3D }
+
+pub fn nursery() -> Grove {
+    Grove { crown: bloodshot.Mesh3D.icosphere(1.0, 1u32).creased_normals(2.0), shrub: bloodshot.Mesh3D.icosphere(1.0, 0u32).creased_normals(2.0) }
+}
+
+pub fn Grove.tree(g: Grove, mut b: Batch, p: bloodshot.V3, size: f32, seed: u64) {
+    let c = [0x316f33u32, 0x4c872f, 0x275f2e, 0x609638, 0x3c7727, 0x225330, 0x74a636]
+    let r = size * (0.25 + 0.13 * chance(seed, 58))
+    let pointy = seed % 7 == 0
+    let tree = at(p.x, p.y + size * 0.62, p.z).yaw(chance(seed, 3) * 6.28)
+    b.tube(0x5c4832, p, p.add(v(0.0, 0.60 * size, 0.0)), 0.038 * size)
+    if pointy {
+        b.shape(c[seed % 3], tree.scaled(r * 0.53, size * 0.63, r * 0.53), g.crown)
+    } else {
+        b.shape(c[seed % 7], tree.scaled(r, size * 0.383, r * 0.93), g.crown)
+        if seed % 3 != 0 {
+            let twig = tree.point(v(0.58 * r, -0.07 * size, r * 0.42))
+            b.shape(c[(seed + 1) % 7], bloodshot.Transform3D.at(twig).scaled(r * 0.69, r * 0.81, r * 0.67), g.shrub)
+        }
+    }
+}
+
+pub fn Grove.patch(g: Grove, mut b: Batch, center: bloodshot.V3, size: bloodshot.V3, n: u64, seed: u64) {
+    b.pad(0x699e44, center, v(size.x, 0.021, size.z), 0.12)
+    for i in 0..n {
+        let p = center.add(v((chance(i, seed) - 0.5) * size.x * 0.93, 0.02, (chance(i, seed + 3) - 0.5) * size.z * 0.87))
+        g.tree(mut b, p, (0.56 + 0.62 * chance(i, seed + 8)) * size.y, seed * 23 + i)
+    }
+}
+
+pub fn Grove.person(g: Grove, mut b: Batch, p: bloodshot.V3, seed: u64) {
+    let shirts = [0x395487u32, 0xfa653b, 0x30414d, 0xebb943, 0xf1efd9, 0x57b8b2, 0xbc4363, 0x4737a5]
+    let skin = [0xe8a97eu32, 0xf3c8a4, 0xb0734d, 0xdd9c6d]
+    let jacket = shirts[seed % 8]
+    let k = 0.81 + 0.26 * chance(seed, 76)
+    let pole = at(p.x, p.y, p.z).yaw(chance(seed, 77) * 6.28).scaled(k, k, k)
+    for i in 0..2u64 {
+        let side = i.to_f32() * 2.0 - 1.0
+        b.tube(INK, pole.point(v(side * 0.012, 0.080, 0.0)), pole.point(v(side * 0.018, 0.008, side * 0.020)), 0.012)
+        b.tube(jacket, pole.point(v(0.018 * side, 0.136, 0.0)), pole.point(v(0.039 * side, 0.082, -side * 0.014)), 0.010)
+    }
+    b.shape(jacket, bloodshot.Transform3D.compose(pole, at(0.0, 0.11, 0.0).scaled(0.034, 0.054, 0.024)), g.crown)
+    b.shape(skin[(seed / 3) % 4], bloodshot.Transform3D.compose(pole, at(0.0, 0.174, 0.0).scaled(0.026, 0.030, 0.027)), g.shrub)
+    b.shape(if seed % 3 == 0 { 0x825332 } else { 0x302722 }, bloodshot.Transform3D.compose(pole, at(0.0, 0.19, -0.004).scaled(0.027, 0.018, 0.029)), g.shrub)
+}
+
+priv fn backdrop(mut b: Batch, grove: Grove, p: bloodshot.V3, w: f32, d: f32, seed: u64) {
+    let walls = [0xe3d5bcu32, 0xdbdcd9, 0xc3b4a1, 0xfaf3e9, 0x7d8c96, 0xf1e3cc]
+    let glass = [GLASS, 0x5f8380, DARK_GLASS, LIGHT_GLASS, 0x577482]
+    let parts = std.f32.max(1.0, std.f32.round(w / 3.2)).to_u64()
+    let pitch = w / parts.to_f32()
+    for i in 0..parts {
+        let x = p.x + (i.to_f32() + 0.5) * pitch - w * 0.5
+        let j = seed * 21 + i * 31
+        if j % 8 == 3 {
+            grove.patch(mut b, v(x, 0.045, p.z), v(pitch - 0.32, 1.3, d - 0.42), 25, j)
+            continue
+        }
+        let size = d - 0.88 - chance(i, seed) * 0.80
+        let stories = if p.z > 7.0 { 2u64 + j % 3 } else { 3u64 + (j / 7) % 6 }
+        let divided = size > 3.8 && j % 3 != 0
+        let width = pitch - 0.46 - 0.39 * chance(seed, i)
+        let style = Office { w: width, d: if divided { size * 0.47 } else { size }, floors: stories, wall: walls[j % 6], pane: glass[(j / 3) % 5], style: j % 5 }
+        b.office(v(x, 0.045, p.z - (size - style.d) * 0.5), style)
+        if divided {
+            b.office(v(x, 0.045, p.z + size * 0.274), Office { floors: 2 + j % 4, d: size * 0.416, pane: glass[j % 5], style: (j + 1) % 5, ..style })
+        }
+        for a in 0..3u64 {
+            let z = p.z + d * (-0.3 + 0.26 * a.to_f32())
+            grove.tree(mut b, v(x + pitch * 0.46, 0.05, z), 0.60 + 0.38 * chance(a, seed), 45 * j + a)
+        }
+    }
+}
+
+pub fn surroundings(mut b: Batch, grove: Grove, panorama: bool, city: City) {
+    let tech = city.tech
+    let xs = avenues()
+    let zs = streets()
+    if city.poster { zs.push(34.53) }
+    for i in 0..(xs.len() - 1) {
+        let left = xs[i]
+        let right = xs[i + 1]
+        let x = (left + right) * 0.5
+        let w = right - left - 1.18
+        for j in 0..(zs.len() - 1) {
+            let back = zs[j]
+            let front = zs[j + 1]
+            let z = (back + front) * 0.5
+            let d = front - back - 1.18
+            let id = (i + 1) * 47 + j * 37
+            // Cull neighbourhoods beyond both ends of the camera rail.
+            if !panorama && (x - w * 0.50 > 17.0 || x + w * 0.5 < -35.0 || z > 22.0 || z < -17.0) { continue }
+            if city.poster && j == 7 && (i < 2 || i > 4) { continue }
+            if j == 4 { continue }
+            for n in 0..7u64 {
+                let t = chance(n, id) - 0.5
+                let pos = if n % 2 == 0 { v(x + t * (w - 0.4), 0.05, front - 0.785) } else { v(left + 0.79, 0.05, z + t * (d - 0.4)) }
+                grove.person(mut b, pos, id + n)
+            }
+            if j == 3 && i >= 2 && i <= 5 { continue }
+            if tech && j == 3 && i == 1 { continue }
+            if j == 2 && i == 4 { continue }
+            if j == 5 && i == 3 {
+                let offset = if tech { 1.814f32 } else { 0.0 }
+                grove.patch(mut b, v(x, 0.045, z + offset), v(w - 0.65, 1.21 - offset * 0.159, d - 0.5 - offset * 2.0), 130, 58)
+                continue
+            }
+            if j == 5 {
+                for a in 0..5u64 {
+                    let mid = x + w * (a.to_f32() - 2.0) * 0.182
+                    let shift = if tech && i == 4 { 1.48f32 } else { 0.0 }
+                    if !(city.poster && i == 4) {
+                        b.house(v(mid, 0.046, back + 1.72 + shift), v(w * 0.18, 0.80 + 0.55 * chance(id, a), 1.46), id + 3 * a)
+                    }
+                    let low = if city.poster && i == 4 { 0.37f32 } else { 0.0 }
+                    b.house(v(mid, 0.046, front - 2.08), v(w * 0.18, 0.81 + 0.49 * chance(a, id) - low, 1.34), id + 5 * a)
+                    grove.tree(mut b, v(mid, 0.045, z - 0.3 + shift * 0.71), 1.04, id + 37 * a)
+                }
+                continue
+            }
+            backdrop(mut b, grove, v(x, 0.045, z), w, d, id)
+        }
+    }
+    for i in 0..20u64 {
+        let side = if i < 10 { -1.0f32 } else { 1.0 }
+        let j = i % 10
+        let x = -6.13 + j.to_f32() * 1.351
+        if j == 4 || j == 5 { continue }
+        grove.tree(mut b, v(x, 0.08, side * 3.07), 0.39 + 0.27 * chance(i, 22), i + 12)
+    }
+    for i in 0..16u64 {
+        let side = if i < 8 { -1.0f32 } else { 1.0 }
+        let z = -2.55 + (i % 8).to_f32() * 0.73
+        grove.tree(mut b, v(side * 6.25, 0.08, z), 0.56 + 0.17 * chance(i, 206), i * 11)
+    }
+}

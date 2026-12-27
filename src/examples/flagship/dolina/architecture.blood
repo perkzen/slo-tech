@@ -1,0 +1,139 @@
+/// Office curtain walls, rooftop plant rooms, sun shades and inner courtyards.
+namespace bloodshot.dolina
+
+@derive(Copy)
+pub struct Office {
+    pub w: f32
+    pub d: f32
+    pub floors: u64
+    pub wall: u32 = STONE
+    pub pane: u32 = GLASS
+    pub style: u64 = 0
+    pub storey: f32 = 0.32
+    pub plant: bool = true
+}
+
+pub fn Office.height(o: Office) -> f32 { o.floors.to_f32() * o.storey + 0.064 }
+
+/// The trim is physically proud of the tinted glass, down to the corner posts.
+priv fn curtain(mut b: Batch, o: Office, p: bloodshot.V3, side: bool) {
+    let w = if side { o.d } else { o.w }
+    let h = o.height() - 0.064
+    let frame = bloodshot.Transform3D.at(p).yaw(if side { HALF_PI } else { 0.0 })
+    let divided = o.style == 1 || o.style == 4
+    let n = std.f32.max(2.0, std.f32.round(w / (if divided { 0.235f32 } else { 0.32 }))).to_u64()
+    let pitch = w / n.to_f32()
+    for i in 0..=n {
+        let x = -w * 0.5 + pitch * i.to_f32()
+        let outside = i == 0 || i == n
+        let rib = if outside { 0.068f32 } else if divided { 0.073 } else if o.style == 3 && i % 3 == 0 { 0.06 } else { 0.015 }
+        let c = if rib > 0.05 { o.wall } else { METAL }
+        b.block(c, bloodshot.Transform3D.compose(frame, at(x, h * 0.5, 0.0)), v(rib, h, if o.style == 4 { 0.14 } else { 0.042 }))
+        if i >= n { continue }
+        // A handful of drawn blinds interrupt the window grid.
+        for j in 0..o.floors {
+            let dice = chance(i + o.floors * 59, j + o.style * 117)
+            if dice < 0.85 { continue }
+            let y = (j.to_f32() + 0.78) * o.storey
+            let shade = if dice < 0.94 { 0xa2bec2u32 } else { 0xf0dda8u32 }
+            b.block(shade, bloodshot.Transform3D.compose(frame, at(x + pitch * 0.5, y, 0.003)), v(pitch - 0.024, o.storey * 0.35, 0.005))
+        }
+    }
+}
+
+pub fn Batch.plant_room(mut b: Batch, p: bloodshot.V3, size: f32) {
+    b.box(0xb7b9b6, p.add(v(0.0, 0.108 * size, 0.0)), v(0.95, 0.23, 0.56).mul(size))
+    b.box(0xe4e3df, p.add(v(0.0, 0.227 * size, 0.0)), v(0.988, 0.03, 0.58).mul(size))
+    for j in 0..2u64 {
+        let a = p.add(v(-0.219 + j.to_f32() * 0.43, 0.24, 0.0).mul(size))
+        b.tube(0x606a6b, a, a.add(v(0.0, 0.034 * size, 0.0)), 0.165 * size)
+        b.tube(METAL, a, a.add(v(0.0, 0.045 * size, 0.0)), 0.042 * size)
+        for k in 0..3u64 {
+            b.block(0x99a6a7, bloodshot.Transform3D.at(a.add(v(0.0, 0.035 * size, 0.0))).yaw(k.to_f32() * 1.047), v(0.30, 0.008, 0.016).mul(size))
+        }
+    }
+    for i in 0..3u64 {
+        b.box(0x657173, p.add(v(0.0, 0.055 + i.to_f32() * 0.053, 0.281).mul(size)), v(0.81, 0.022, 0.009).mul(size))
+    }
+}
+
+pub fn Batch.office(mut b: Batch, base: bloodshot.V3, o: Office) {
+    let height = o.height()
+    let body = height - 0.064
+    let w = o.w
+    let d = o.d
+    b.box(o.pane, base.add(v(0.0, body * 0.5, 0.0)), v(w, body, d))
+    let belt = if o.style == 0 { 0.105f32 } else if o.style == 1 { 0.122 } else if o.style == 2 { 0.04 } else { 0.066 }
+    for j in 0..o.floors {
+        let y = o.storey * j.to_f32()
+        let lip = if o.style == 3 { 0.17f32 } else { 0.066 }
+        b.box(o.wall, base.add(v(0.0, y + belt * 0.5, 0.0)), v(w + lip, belt, d + lip))
+        if o.style == 2 || o.style == 3 {
+            b.box(METAL, base.add(v(0.0, y + o.storey - 0.026, 0.0)), v(w + 0.034, 0.025, d + 0.034))
+        }
+    }
+    curtain(mut b, o, base.add(v(0.0, 0.0, d * 0.5)), false)
+    curtain(mut b, o, base.add(v(w * 0.5, 0.0, 0.0)), true)
+    b.box(o.wall, base.add(v(0.0, body + 0.029, 0.0)), v(w + 0.12, 0.070, d + 0.12))
+    let roof = base.add(v(0.0, height, 0.0))
+    let top = if o.style == 3 { 0x879594u32 } else if o.style == 4 { 0x9ca985u32 } else { 0xcacbc6u32 }
+    b.box(top, roof, v(w - 0.045, 0.009, d - 0.045))
+    for j in 0..2u64 {
+        let s = 2.0 * j.to_f32() - 1.0
+        b.box(o.wall, roof.add(v(0.0, 0.031, s * d * 0.50)), v(w + 0.096, 0.087, 0.064))
+        b.box(o.wall, roof.add(v(s * w * 0.50, 0.032, 0.0)), v(0.063, 0.088, d - 0.06))
+    }
+    // Entry canopy, door and planter boxes.
+    b.box(DARK_GLASS, base.add(v(0.0, 0.155, d * 0.5 + 0.04)), v(0.42, 0.31, 0.095))
+    b.box(METAL, base.add(v(0.0, 0.15, d * 0.5 + 0.095)), v(0.022, 0.30, 0.022))
+    b.box(o.wall, base.add(v(0.0, 0.32, d * 0.5 + 0.11)), v(0.72, 0.055, 0.31))
+    for j in 0..2u64 {
+        let p = base.add(v((j.to_f32() - 0.5) * 0.94, 0.062, d * 0.5 + 0.12))
+        b.box(STONE, p, v(0.16, 0.125, 0.18))
+        b.box(0x397936, p.add(v(0.0, 0.085, 0.0)), v(0.145, 0.09, 0.16))
+    }
+    if o.plant { services(mut b, roof, o) }
+}
+
+/// A pitched terracotta roof with gutters, dormers and chimneys.
+pub fn Batch.house(mut b: Batch, p: bloodshot.V3, size: bloodshot.V3, seed: u64) {
+    let colors = [0xf8e2bcu32, 0xeecc8f, 0xd88563, 0xe9e5d6, 0xcbd6bc, 0xe9c1a6]
+    let roofs = [TILE, 0xcc6743, 0xaa4732, 0x964939, 0x6e7775]
+    let c = colors[seed % 6]
+    let w = size.x
+    let d = size.z
+    let h = size.y
+    let rise = d * 0.31
+    b.box(c, p.add(v(0.0, h * 0.5, 0.0)), size)
+    b.box(PAPER, p.add(v(0.0, h - 0.028, 0.0)), v(w + 0.055, 0.06, d + 0.077))
+    b.box(STONE, p.add(v(0.0, 0.20, 0.0)), v(w + 0.022, 0.4, d + 0.022))
+    b.shape(roofs[seed % 5], at(p.x, p.y + h, p.z).yaw(HALF_PI), gable(d + 0.088, rise, w + 0.07))
+    b.box(roofs[seed % 5], p.add(v(0.0, h + rise, 0.0)), v(w + 0.083, 0.041, 0.044))
+    b.box(0xdac6a9, p.add(v(-0.25 * w, h + rise - 0.024, -d * 0.13)), v(0.12, 0.38, 0.14))
+    b.box(0x826255, p.add(v(-0.25 * w, h + rise + 0.15, -d * 0.13)), v(0.15, 0.055, 0.17))
+    let n = std.f32.max(2.0, std.f32.round(w / 0.258)).to_u64()
+    let floors = std.f32.max(2.0, std.f32.round(h / 0.32)).to_u64()
+    for i in 0..n {
+        let x = (i.to_f32() + 0.5) * w / n.to_f32() - w * 0.5
+        for j in 0..floors {
+            let y = (j.to_f32() + 0.5) * h / floors.to_f32()
+            let door = j == 0
+            let cut = p.add(v(x, y, d * 0.5 + 0.013))
+            b.box(DARK_GLASS, cut, v(if door { 0.154 } else { 0.104 }, if door { 0.274 } else { 0.169 }, 0.033))
+            if !door { b.box(PAPER, cut.add(v(0.0, -0.09, 0.016)), v(0.152, 0.025, 0.045)) }
+        }
+        if i % 3 == 1 {
+            b.box(0x79594b, p.add(v(x, h + rise * 0.51, 0.243 * d)), v(0.177, 0.19, 0.155))
+            b.box(DARK_GLASS, p.add(v(x, h + rise * 0.53, 0.243 * d + 0.084)), v(0.105, 0.10, 0.018))
+        }
+    }
+    for j in 0..floors {
+        for i in 0..3u64 {
+            b.box(0x3e555a, p.add(v(w * 0.5 + 0.012, (j.to_f32() + 0.5) * h / floors.to_f32(), (i.to_f32() - 1.0) * d * 0.31)), v(0.033, 0.174, 0.102))
+        }
+    }
+    if seed % 3 != 0 {
+        let awning = [0x2d8464u32, 0xb63b39, 0x245b82, 0xf39a31]
+        b.block(awning[seed % 4], at(p.x, p.y + 0.37, p.z + d * 0.5 + 0.102).pitch(0.31), v(w * 0.86, 0.042, 0.237))
+    }
+}

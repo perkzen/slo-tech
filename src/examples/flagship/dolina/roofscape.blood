@@ -1,0 +1,100 @@
+/// Small, readable rooftop silhouettes for the city outside the main action.
+namespace bloodshot.dolina
+
+priv fn tennis(mut b: Batch, roof: bloodshot.V3, w: f32, d: f32) {
+    b.box(0x539679, roof.add(v(0.0, 0.020, 0.0)), v(w * 0.95, 0.022, d * 0.93))
+    let tx = 0.345 * w
+    let tz = 0.287 * d
+    for s in [-1.0f32, 1.0] {
+        b.box(PAPER, roof.add(v(tx * s, 0.033, 0.0)), v(0.028, 0.011, 2.0 * tz))
+        b.box(PAPER, roof.add(v(0.535 * tx * s, 0.033, 0.0)), v(0.022, 0.011, 2.0 * tz))
+        b.box(PAPER, roof.add(v(0.0, 0.033, tz * s)), v(2.0 * tx, 0.012, 0.028))
+        b.box(PAPER, roof.add(v(0.0, 0.033, 0.82 * tz * s)), v(2.0 * tx, 0.012, 0.020))
+    }
+    b.box(PAPER, roof.add(v(0.0, 0.034, 0.0)), v(1.07 * tx, 0.01, 0.025))
+    b.box(0x38584e, roof.add(v(0.0, 0.08, 0.0)), v(0.015, 0.113, 2.04 * tz))
+    b.box(PAPER, roof.add(v(0.0, 0.141, 0.0)), v(0.024, 0.014, 2.12 * tz))
+    let garden = nursery()
+    garden.person(mut b, roof.add(v(tx * 0.962, 0.043, 0.167)), 54)
+    garden.person(mut b, roof.add(v(-tx, 0.043, -0.23)), 3)
+}
+
+priv fn terrace(mut b: Batch, roof: bloodshot.V3, w: f32, d: f32) {
+    let garden = nursery()
+    let h = roof.add(v(0.0, 0.033, 0.0))
+    let k = std.f32.min(w, d)
+    b.box(0xb3987a, roof.add(v(0.0, 0.016, 0.0)), v(w * 0.94, 0.024, d * 0.913))
+    for s in [-1.0f32, 1.0] {
+        b.box(0x527043, h.add(v(s * 0.424 * w, 0.07, 0.0)), v(0.103 * w, 0.157, d * 0.813))
+        for i in 0..3u64 {
+            let z = (i.to_f32() - 1.0) * 0.284 * d
+            garden.tree(mut b, h.add(v(s * 0.424 * w, 0.092, z)), 0.32 + chance(i, 47) * 0.31, 25 + i)
+        }
+        let p = h.add(v(0.18 * w * s, 0.0, -0.136 * d))
+        b.tube(INK, p, p.add(v(0.0, 0.33, 0.0)), 0.013)
+        b.shape(if s > 0.0 { PAPER } else { 0xebe4c1 }, bloodshot.Transform3D.at(p.add(v(0.0, 0.304, 0.0))), post(k * 0.138, 0.045, 0.091))
+        b.shape(0x8c4a31, bloodshot.Transform3D.at(p.add(v(0.0, 0.103, 0.0))), post(k * 0.084, k * 0.084, 0.026))
+    }
+    for j in 0..7u64 {
+        garden.person(mut b, h.add(v((j.to_f32() - 3.0) * w * 0.09, 0.0, d * (0.117 + 0.161 * chance(j, 628)))), j * 7 + 4)
+    }
+}
+
+priv fn landing_pad(mut b: Batch, roof: bloodshot.V3, w: f32, d: f32) {
+    let r = 0.335 * std.f32.min(w, d)
+    let p = roof.add(v(0.0, 0.016, 0.0))
+    b.shape(0x738685, bloodshot.Transform3D.at(p), post(r, r, 0.051))
+    b.shape(0xf9df9e, bloodshot.Transform3D.at(p.add(v(0.0, 0.051, 0.0))), bloodshot.mesh_torus(r * 0.869, 0.022, 42, 6))
+    b.word(PAPER, bloodshot.Transform3D.at(p.add(v(0.0, 0.057, r * 0.401))).pitch(-HALF_PI), sign_helipad(), r * 0.803)
+    for i in 0..6u64 {
+        let a = 1.0472 * i.to_f32()
+        let at_rim = p.add(v(r * std.f32.cos(a), 0.037, r * std.f32.sin(a)))
+        b.tube(0xcd3c26, at_rim, at_rim.add(v(0.0, 0.10, 0.0)), 0.026)
+    }
+}
+
+priv fn tank(mut b: Batch, roof: bloodshot.V3) {
+    let p = roof.add(v(0.50, 0.0, -0.20))
+    for s in [-1.0f32, 1.0] {
+        for t in [-1.0f32, 1.0] {
+            b.tube(0x41494b, p.add(v(s * 0.25, 0.0, t * 0.25)), p.add(v(s * 0.20, 0.46, t * 0.20)), 0.038)
+        }
+    }
+    b.shape(0xb77348, bloodshot.Transform3D.at(p.add(v(0.0, 0.39, 0.0))), post(0.36, 0.36, 0.70))
+    for j in 0..3u64 {
+        b.shape(0x4c575c, bloodshot.Transform3D.at(p.add(v(0.0, 0.427 + 0.294 * j.to_f32(), 0.0))), post(0.368, 0.368, 0.048))
+    }
+    b.shape(0x4c5657, bloodshot.Transform3D.at(p.add(v(0.0, 1.09, 0.0))), post(0.416, 0.03, 0.211))
+}
+
+/// Keep industrial roofs alongside a scattering of sports and lunch terraces.
+pub fn services(mut b: Batch, roof: bloodshot.V3, o: Office) {
+    let w = o.w
+    let d = o.d
+    let seed = std.f32.round((roof.x + 55.0) * 42.31).to_u64()
+    let variant = (seed + std.f32.round((roof.z + 38.0) * 11.92).to_u64() + o.style) % 12
+    if w >= 2.04 && d > 1.321 {
+        if variant == 0 { landing_pad(mut b, roof, w, d); return }
+        if variant == 2 && w > d * 0.92 { tennis(mut b, roof, w, d); return }
+        if variant == 4 || variant == 8 { terrace(mut b, roof, w, d); return }
+        if variant == 6 { tank(mut b, roof) }
+    }
+    let size = std.f32.min(1.0, w * 0.40)
+    let sign = if variant == 3 || variant == 7 { -1.0f32 } else { 1.0 }
+    let x = sign * w * 0.231
+    if variant != 1 && variant != 11 { b.plant_room(roof.add(v(-x, 0.0, -0.21 * d)), size) }
+    if variant == 3 || variant == 10 {
+        b.plant_room(roof.add(v(-x, 0.0, 0.16 * d)), size * 0.82)
+        b.box(0x717777, roof.add(v(x, 0.11, 0.074)), v(w * 0.255, 0.216, d * 0.564))
+        b.box(STONE, roof.add(v(x, 0.228, 0.074)), v(w * 0.268, 0.031, d * 0.576))
+    } else if variant == 5 || variant == 9 || variant == 11 {
+        let pitch = std.f32.min(0.346, d * 0.246)
+        for i in 0..3u64 {
+            let p = roof.add(v(x, 0.078, (i.to_f32() - 1.0) * pitch))
+            b.block(METAL, bloodshot.Transform3D.at(p).pitch(-0.29), v(w * 0.37, 0.029, 0.275))
+            for j in 0..4u64 {
+                b.block(0x275674, bloodshot.Transform3D.at(p.add(v((j.to_f32() - 1.5) * w * 0.087, 0.020, -0.006))).pitch(-0.29), v(w * 0.080, 0.018, 0.247))
+            }
+        }
+    }
+}

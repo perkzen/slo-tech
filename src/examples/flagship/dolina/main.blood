@@ -1,0 +1,207 @@
+/// Silicon Dolina. A ten-second, single-take flight along the Ljubljanica.
+/// One model unit is about ten metres. +Y is up. No background plate or overlays.
+namespace bloodshot.dolina
+
+pub struct Valley { priv city: City, priv panel: bloodshot.MeshId, priv panorama: bool, priv portrait: bool }
+
+priv fn build_valley(mut g: bloodshot.Geometry3D, panorama: bool, tech: bool, portrait: bool, poster: bool) -> Valley needs { std.sys.Fs, bloodshot.Host } fails { bloodshot.Error } {
+    let city = City { tech, poster }
+    let b = Batch {}
+    road_plan(mut b, poster)
+    let grove = nursery()
+    let marks = load_marks(mut g)?
+    surroundings(mut b, grove, panorama || poster, city)
+    riverfront(mut b, grove, tech)
+    if tech {
+        riverside_studios(mut city, mut g, mut b, grove)?
+        dragons(mut city, mut g, mut b)?
+    }
+    workshops(mut city, mut g, mut b, grove, marks)
+    campus(mut city, mut g, mut b, grove, marks)
+    river_clubs(mut city, mut g, mut b, grove, marks)?
+    hillside(mut city, mut g, mut b, grove, marks)?
+    aviary(mut city, mut g, mut b, grove, marks)?
+    if tech && !portrait && !poster { instant_print(mut city, mut g, marks.birdbuddy)? }
+    traffic(mut city, mut g, grove, marks.lpp)?
+    city.park(b.town(mut g)?)
+    old_works(mut city, mut g, grove)?
+    title_district(mut city, mut g)
+    for i in 0..city.blocks.len() {
+        let p = city.blocks[i].model.props
+        for j in 0..p.len() {
+            if p[j].mesh.index.to_u64() >= g.spans.len() / 4 { fail bloodshot.err(bloodshot.ErrorKind.Verify, "empty district mesh $i.$j") }
+        }
+    }
+    Valley { city: move city, panel: g.add(bloodshot.Mesh3D.panel()), panorama, portrait }
+}
+
+/// The camera stays above the quays through the punchline, then banks toward
+/// the roofs. A long lens keeps the letter faces legible during the landing.
+priv fn tracking(t: f32) -> bloodshot.Camera3D {
+    let u = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.348, y1: 0.16, x2: 0.702, y2: 1.0 }, narrow(t, 0.0, 8.67))
+    let turn = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.48, y1: 0.02, x2: 0.6, y2: 1.0 }, narrow(t, 2.45, 8.73))
+    let push = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.48, y1: 0.01, x2: 0.42, y2: 1.0 }, narrow(t, 4.77, 9.82))
+    let river = std.f32.sin(3.141593 * u)
+    let aim = v(-18.82 * (1.0 - u) + 0.362 * push, 1.08 + 0.046 * turn - 0.083 * push, 5.95 * (1.0 - u) + 1.31 * river + 0.435 * push)
+    let angle = 0.734 - 0.12 * turn
+    let above = 0.537 + 0.054 * turn - 0.026 * river
+    let span = 23.32 + 2.03 * river + 0.02 * turn - 1.50 * push
+    let distance = 128.0f32
+    let dir = v(std.f32.sin(angle) * std.f32.cos(above), std.f32.sin(above), std.f32.cos(angle) * std.f32.cos(above))
+    let lens = bloodshot.Camera3D.photograph(aim.add(dir.mul(distance)), aim, distance, span * 0.5625, distance - 2.84 * push, 0.0)
+    bloodshot.Camera3D { lens_radius: 0.277, ..lens }
+}
+
+priv fn camera(t: f32, r: Valley) -> bloodshot.Camera3D {
+    if r.portrait { return feeder_lens() }
+    if r.city.poster {
+        let aim = v(-6.526, 0.762, 5.538)
+        let eye = aim.add(v(0.512, 0.522, 0.682).unit().mul(239.0))
+        return bloodshot.Camera3D.photograph(eye, aim, 239.0, 21.734, 239.0, 0.0)
+    }
+    if r.panorama {
+        let aim = v(-5.71, 1.36, 3.54)
+        let eye = aim.add(v(0.512, 0.522, 0.682).unit().mul(239.0))
+        return bloodshot.Camera3D.photograph(eye, aim, 239.0, 17.60, 239.0, 0.0)
+    }
+    if r.city.tech { return tracking(t) }
+    let travel = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.36, y1: 0.18, x2: 0.68, y2: 1.0 }, narrow(t, 0.0, 8.5))
+    let settle = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.46, y1: 0.01, x2: 0.42, y2: 1.0 }, narrow(t, 4.1, 9.6))
+    let early = 1.0 - travel
+    let target = v(-19.1 * early, 1.32 - 0.16 * settle, 6.1 * early)
+    let angle = 0.678 + 0.04 * early
+    let elevation = 0.515 + 0.045 * early
+    let distance = 172.0f32
+    let dir = v(std.f32.sin(angle) * std.f32.cos(elevation), std.f32.sin(elevation), std.f32.cos(angle) * std.f32.cos(elevation))
+    let span = 24.7 + 1.8 * std.f32.sin(3.141593 * travel) - 2.45 * settle
+    let lens = bloodshot.Camera3D.photograph(target.add(dir.mul(distance)), target, distance, span * 0.5625, distance, 0.0)
+    bloodshot.Camera3D { lens_radius: 0.233, ..lens }
+}
+
+/// The collector's print brings events from different parts of the shot
+/// together. The main camera and the regular panorama always use film time.
+priv fn poster_time(m: Motion, now: f32) -> f32 {
+    match m.kind {
+        .Guard | .Jaw | .Beacon => 3.113
+        .Detour | .Car | .Boat | .Cycle | .Queue => 4.857
+        .Clap => 4.017
+        .Summit => 5.57
+        .Medallion => 8.999
+        _ => now
+    }
+}
+
+priv fn expose(r: Valley, mut s: bloodshot.Scene3D, now: f32, shutter: f32) {
+    let tech = r.city.tech
+    s.begin_shutter(camera(now, r), camera(now + shutter, r), bloodshot.Trace3D {
+        spp: 48u32, bounces: 4u32, sample_key: .Some(307u64)
+        denoise_passes: 2u32, coverage_filter: 0.52, min_spp: 12u32, adaptive_error: 0.06
+        environment: if tech { v(0.305, 0.392, 0.55) } else { v(0.30, 0.35, 0.43) }
+        zenith: v(0.05, 0.085, 0.13), dome_power: 0.78, exposure: 1.0
+        firefly_limit: 6.0, filter_glossy: 1.4
+    })
+    if tech { s.directional(r.panel, v(0.51, -0.81, -0.75).unit(), 1.62, v(4.52, 4.02, 3.31)) }
+    else { s.directional(r.panel, v(0.48, -0.86, -0.62).unit(), 1.15, v(4.13, 3.81, 3.54)) }
+    if r.portrait { s.directional(r.panel, v(-0.99, -0.36, 0.19).unit(), 26.0, v(1.87, 1.77, 1.55)) }
+    for i in 0..r.city.blocks.len() {
+        let block = r.city.blocks[i]
+        let m = block.action
+        let t = if r.city.poster { poster_time(m, now) } else { now }
+        if m.kind is .Glint && (t + shutter < m.start || t > m.start + 0.172) { continue }
+        if m.kind is .Print && t + shutter < m.start { continue }
+        if m.kind is .Beacon && (t + shutter < m.start || t > 3.89) { continue }
+        if m.kind is .Rise && t + shutter < m.start { continue }
+        if m.kind is .Pivot && t + shutter < m.start { continue }
+        if m.kind is .Exam && t + shutter < 1.48 { continue }
+        if (m.kind is .Parcel || m.kind is .Derrick || m.kind is .Clap || m.kind is .Summit) && t > m.start + 0.38 { continue }
+        let still = m.kind is .Still
+        let a = bloodshot.Transform3D.compose(block.frame, motion(m, t))
+        let z = bloodshot.Transform3D.compose(block.frame, motion(m, t + shutter))
+        for j in 0..block.model.props.len() {
+            let item = block.model.props[j]
+            let pose = bloodshot.Transform3D.compose(a, item.pose)
+            if still { s.instance(item.mesh, pose, item.paint) }
+            else { s.moving_instance(item.mesh, pose, bloodshot.Transform3D.compose(z, item.pose), item.paint) }
+        }
+    }
+}
+
+impl bloodshot.Painter for Valley {
+    fn draw(r: Valley, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("city", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            expose(r, mut stage.scene3d, bloodshot.secs(sample.t_ns), stage.shutter_s)
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
+                log_contrast: 1.34, bloom_threshold: 1.62, bloom_intensity: 0.016, bloom_radius_px: 13.0, vignette: 0.165
+            })
+        }
+    }
+}
+
+priv fn build_scene(panorama: bool, tech: bool, portrait: bool, poster: bool) -> bloodshot.Scene<Valley> needs { std.sys.Fs, bloodshot.Host } fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let valley = build_valley(mut g, panorama, tech, portrait, poster)?
+    let name = if tech { "SLO TECH" } else { "Silicon Dolina" }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Tromostovje")
+    seq.seek(bloodshot.sec(2.0))
+    let _ = seq.beat("Campus")
+    seq.seek(bloodshot.sec(4.0))
+    let _ = seq.beat("Riverfront")
+    seq.seek(bloodshot.sec(6.0))
+    let _ = seq.beat("Build")
+    if tech {
+        seq.seek(bloodshot.sec(7.74))
+        let _ = seq.beat("TECH")
+        seq.seek(bloodshot.sec(8.635))
+    } else { seq.seek(bloodshot.sec(8.0)) }
+    let _ = seq.beat(name)
+    seq.seek(bloodshot.sec(10.0))
+    bloodshot.Scene<Valley> {
+        title: name, duration_ns: bloodshot.sec(10.0), rig: move valley, geometry: move g
+        spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?
+        audio: [bloodshot.AudioClip.single(if tech { "assets/dolina/intro.wav" } else { "assets/dolina/dolina.wav" })]
+    }
+}
+
+/// Run Silicon Dolina with explicit film CLI arguments.
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    projection(args, false)
+}
+
+/// Both titles share the model and the camera controls.
+pub fn projection(args: Vec<str>, tech: bool) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let panorama = params.boolean(bloodshot.BoolParam {
+            name: "PANORAMA", initial: false
+            help: "Fixed whole-city camera for the ensemble poster at 20:9."
+        })?
+        let portrait = if tech { params.boolean(bloodshot.BoolParam {
+            name: "PORTRAIT", initial: false
+            help: "The little instant print, seen from beside the feeder. Render a square frame."
+        })? } else { false }
+        let poster = if tech { params.boolean(bloodshot.BoolParam {
+            name: "POSTER", initial: false
+            help: "Ensemble still with the AI studios on the south bank. Use frame 535 at 2:1."
+        })? } else { false }
+        match params.finish()? {
+            .Some(opts) => bloodshot.run_scene_cli(build_scene(panorama, tech, portrait, poster)?, opts)
+            .None => 0u8
+        }
+    } catch {
+        e => { std.sys.Stdio.eprintln("Silicon Dolina: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

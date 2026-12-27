@@ -1,0 +1,161 @@
+/// The four guards on Zmajski most have copper scales, ribbed wings and
+/// stone plinths. When the nearest one wakes, it supplies the public Wi-Fi.
+namespace bloodshot.dolina
+
+priv const PATINA: u32 = 0x228566
+priv const BRONZE: u32 = 0x115342
+priv const RIDGE: u32 = 0x67cc93
+
+priv fn horn(mut b: Batch, a: bloodshot.V3, end: bloodshot.V3, r: f32, ink: u32) {
+    let cone = bloodshot.Mesh3D {}
+    cone.push_tube(a, end, bloodshot.TubeOptions { r0: r, r1: 0.008, segments: 10 })
+    b.shape(ink, bloodshot.Transform3D {}, cone)
+}
+
+priv fn webbing(mut b: Batch, s: f32) {
+    let tip = v(-0.49, 1.77, 0.0)
+    let root = v(-0.096, 0.68, 0.0)
+    let hem = [v(-0.61, 0.528, 0.0), v(-0.972, 0.615, 0.0), v(-1.301, 0.855, 0.0), v(-1.504, 1.286, 0.0)]
+    let points = [bloodshot.pt2(root.x, root.y), bloodshot.pt2(-0.135, 1.173), bloodshot.pt2(tip.x, tip.y)]
+    let path: Vec<bloodshot.Point2> = []
+    for i in 0..points.len { path.push(points[i]) }
+    for i in 0..4u64 {
+        let q = hem[3 - i]
+        let next = if i < 3 { hem[2 - i] } else { root }
+        path.push(bloodshot.pt2(q.x, q.y))
+        path.push(bloodshot.pt2(q.x * 0.46 + next.x * 0.54 + 0.058, q.y * 0.46 + next.y * 0.54 + 0.138))
+    }
+    let wing = at(0.0, 0.0, s * 0.057).yaw(0.295 * s).pitch(0.252 * s)
+    b.shape(if s > 0.0 { 0x309875 } else { 0x1d6855 }, wing,
+        bloodshot.Mesh3D.extrude_polygon(path, [], bloodshot.ExtrudeOptions { depth: 0.067, bevel: 0.008, bevel_segments: 2u32 }))
+    let z = v(0.0, 0.0, 0.037)
+    let crown = wing.point(tip.add(z))
+    b.tube(RIDGE, wing.point(root.add(z)), wing.point(v(-0.135, 1.173, 0.037)), 0.051)
+    b.tube(RIDGE, wing.point(v(-0.135, 1.173, 0.037)), crown, 0.047)
+    horn(mut b, crown, wing.point(v(-0.594, 1.972, 0.069)), 0.076, RIDGE)
+    for i in 0..4u64 {
+        let p = wing.point(hem[i].add(z))
+        b.tube(if i == 3 { RIDGE } else { 0x196248 }, crown, p, if i == 3 { 0.048 } else { 0.027 })
+    }
+}
+
+priv fn guard(mut g: bloodshot.Geometry3D) -> Kit fails { bloodshot.Error } {
+    let b = Batch {}
+    let bead = bloodshot.Mesh3D.icosphere(1.0, 2u32)
+    let spine = clay([
+        rod(-1.456, 0.503, 0.01, -1.32, 0.228, 0.084, 0.056),
+        rod(-1.32, 0.228, 0.084, -0.994, 0.122, 0.101, 0.079),
+        rod(-0.994, 0.122, 0.101, -0.706, 0.22, 0.047, 0.117),
+        rod(-0.706, 0.22, 0.047, -0.406, 0.394, 0.0, 0.151),
+        rod(-0.47, 0.442, 0.0, -0.12, 0.564, 0.0, 0.332),
+        rod(-0.12, 0.564, 0.0, 0.202, 0.736, 0.0, 0.263),
+        rod(0.202, 0.73, 0.0, 0.402, 0.961, 0.0, 0.188),
+        rod(0.402, 0.961, 0.0, 0.285, 1.322, 0.0, 0.152),
+        rod(0.285, 1.322, 0.0, 0.471, 1.57, 0.0, 0.161),
+        rod(0.445, 1.602, 0.0, 0.615, 1.603, 0.0, 0.228),
+        rod(0.711, 1.577, 0.0, 1.031, 1.641, 0.0, 0.136)
+    ], 0.124, 101.0)?
+    b.shape(PATINA, bloodshot.Transform3D {}, spine)
+    b.shape(0x71aa69, at(0.214, 0.605, 0.0).scaled(0.217, 0.322, 0.235), bead)
+    horn(mut b, v(-1.433, 0.44, 0.02), v(-1.478, 0.709, -0.017), 0.114, BRONZE)
+    for i in 0..3u64 {
+        let a = i.to_f32()
+        horn(mut b, v(0.24, 1.07 + 0.165 * a, 0.0), v(0.036 - 0.032 * a, 1.134 + 0.183 * a, 0.0), 0.098, RIDGE)
+    }
+    for s in [-1.0f32, 1.0] {
+        webbing(mut b, s)
+        // Haunches, forelegs and three claws on each foot.
+        for i in 0..2u64 {
+            let x = if i == 0 { -0.388f32 } else { 0.258 }
+            let z = if i == 0 { 0.242 * s } else { 0.184 * s }
+            if i == 0 { b.shape(0x23795c, at(x, 0.35, z).scaled(0.269, 0.295, 0.162), bead) }
+            b.tube(PATINA, v(x, 0.513, z), v(x + 0.065, 0.113, z), if i == 0 { 0.121 } else { 0.082 })
+            b.shape(BRONZE, at(x + 0.131, 0.088, z).scaled(0.196, 0.083, 0.124), bead)
+            for toe in [-0.074f32, 0.0, 0.074] {
+                horn(mut b, v(x + 0.22, 0.089, z + toe), v(x + 0.355, 0.053, z + toe), 0.039, RIDGE)
+            }
+        }
+        // The horns and the brow follow the silhouette of the raised head.
+        horn(mut b, v(0.402, 1.706, 0.117 * s), v(0.039, 1.988, 0.244 * s), 0.109, 0xa2c481)
+        horn(mut b, v(0.433, 1.607, 0.153 * s), v(0.118, 1.563, 0.309 * s), 0.107, BRONZE)
+        b.shape(0xffcf33, at(0.617, 1.659, s * 0.195).scaled(0.10, 0.10, 0.062), bead)
+        b.shape(0x142522, at(0.643, 1.657, s * 0.246).scaled(0.039, 0.071, 0.027), bead)
+        b.tube(BRONZE, v(0.483, 1.782, 0.196 * s), v(0.731, 1.736, 0.195 * s), 0.043)
+        b.shape(BRONZE, at(1.028, 1.728, 0.079 * s).scaled(0.047, 0.036, 0.037), bead)
+        horn(mut b, v(0.958, 1.563, s * 0.084), v(0.933, 1.441, s * 0.084), 0.045, PAPER)
+    }
+    b.bake(mut g)
+}
+
+priv fn broadcast(mut city: City, mut g: bloodshot.Geometry3D, origin: bloodshot.Transform3D) {
+    // Concentric orange arcs emerge one by one in a slightly canted plane.
+    let cell = bloodshot.Mesh3D.icosphere(1.0, 2u32)
+    let plane = bloodshot.Transform3D.at(origin.point(v(1.506, 1.511, 0.0))).yaw(0.711).pitch(-0.438)
+        .rotated_about(v(0.0, 0.0, 1.0), -0.417)
+    for i in 0..4u64 {
+        let signal = Batch {}
+        for pass in 0..2u64 {
+            let paint = if pass == 0 { 0x7d2814u32 } else { 0xffb312u32 }
+            let z = if pass == 0 { -0.028f32 } else { 0.043 }
+            if i == 0 {
+                let r = if pass == 0 { 0.157f32 } else { 0.12 }
+                signal.shape(paint, at(0.0, 0.0, z).scaled(r, r, r), cell)
+                continue
+            }
+            let radius = 0.339 * i.to_f32() + 0.034
+            let half = if pass == 0 { 0.132f32 } else { 0.097 }
+            let ring: Vec<bloodshot.Point2> = []
+            for j in 0..=23u64 {
+                let a = 1.934 * j.to_f32() / 23.0 - 0.967
+                ring.push(bloodshot.pt2((radius + half) * std.f32.sin(a), (radius + half) * std.f32.cos(a)))
+            }
+            for j in 0..=23u64 {
+                let a = 0.967 - 1.934 * j.to_f32() / 23.0
+                ring.push(bloodshot.pt2((radius - half) * std.f32.sin(a), (radius - half) * std.f32.cos(a)))
+            }
+            signal.shape(paint, at(0.0, 0.0, z), bloodshot.Mesh3D.extrude_polygon(ring, [],
+                bloodshot.ExtrudeOptions { depth: 0.098, bevel: 0.019, bevel_segments: 2u32 }))
+        }
+        city.place(signal.bake(mut g), plane, Motion { kind: .Beacon, start: 2.147 + 0.155 * i.to_f32(), a: i.to_f32() })
+    }
+}
+
+pub fn dragons(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch) fails { bloodshot.Error } {
+    let model = guard(mut g)?
+    let mouth = Batch {}
+    mouth.shape(BRONZE, at(0.234, 0.0, 0.0).scaled(0.258, 0.067, 0.123), ball(1.0))
+    mouth.shape(0xf47345, at(0.244, 0.045, 0.0).scaled(0.213, 0.03, 0.09), ball(1.0))
+    let chin = mouth.bake(mut g)
+    for i in 0..4u64 {
+        let x = if i % 2 == 0 { -9.818f32 } else { -10.902 }
+        let z = if i < 2 { RIVER + 1.329 } else { RIVER - 1.329 }
+        let h = if i == 0 { 0.53f32 } else { 0.396 }
+        let w = if i == 0 { 0.729f32 } else { 0.253 }
+        b.box(0xc8bc9d, v(x, h * 0.416, z), v(w * 0.839, h * 1.034, w * 0.782))
+        b.box(STONE, v(x, h - 0.085, z), v(w * 1.068, 0.091, w))
+        b.box(BRONZE, v(x, h - 0.023, z), v(w, 0.046, w * 0.943))
+        let base = at(x, h, z).yaw(if i == 0 { 0.447 } else if i < 2 { -1.02 } else { 1.92 })
+        if i == 0 {
+            city.place(model.clone(), base, Motion { kind: .Guard, start: 1.585 })
+            city.place(chin.clone(), base, Motion { kind: .Jaw, start: 1.585 })
+            broadcast(mut city, mut g, base)
+        } else {
+            let replica = Kit {}
+            let socket = base.scaled(0.172, 0.172, 0.172)
+            replica.take(model, socket)
+            replica.take(chin, bloodshot.Transform3D.compose(socket, at(0.57, 1.453, 0.0)))
+            city.park(move replica)
+        }
+    }
+}
+
+pub fn wake(t: f32, start: f32, jaw: bool) -> bloodshot.Transform3D {
+    let grow = elastic(t, start, 0.602)
+    let fade = bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(t, 3.992, 4.609))
+    let size = 0.196 + 0.804 * grow * (1.0 - fade)
+    let breath = elastic(t, 2.00, 0.322) * (1.0 - narrow(t, 3.436, 3.827))
+    let look = 0.174 * (1.0 - grow) + 0.017 * breath
+    let body = bloodshot.Transform3D {}.yaw(look).scaled(size, size, size)
+    if !jaw { return body }
+    bloodshot.Transform3D.compose(body, at(0.57, 1.453, 0.0).rotated_about(v(0.0, 0.0, 1.0), 0.015 - 0.364 * breath))
+}

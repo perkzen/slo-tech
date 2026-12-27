@@ -1,0 +1,126 @@
+/// Pavements, crossings, striped bus stops and the embankment. The small
+/// upper surface offsets keep road paint clear of the asphalt at a long lens.
+namespace bloodshot.dolina
+
+pub fn avenues() -> Vec<f32> { [-38.8f32, -31.0, -23.2, -15.4, -7.55, 7.55, 15.4, 23.2, 31.0] }
+pub fn streets() -> Vec<f32> { [-26.0f32, -18.5, -11.12, -4.32, 4.32, 12.35, 19.8, 27.1] }
+pub const RIVER: f32 = 8.58
+pub const BANK: f32 = 1.34
+
+/// Rounded corners in plan, flat vertical sides. The bottom sits at p.y.
+pub fn Batch.pad(mut b: Batch, c: u32, p: bloodshot.V3, size: bloodshot.V3, radius: f32) {
+    let none: Vec<Vec<bloodshot.Point2>> = []
+    let path = bloodshot.rounded_rect_pts(size.x, size.z, radius, 6)
+    b.shape(c, bloodshot.Transform3D.at(p).pitch(-HALF_PI),
+        bloodshot.Mesh3D.extrude_polygon(path, none, bloodshot.ExtrudeOptions { depth: size.y, centered: false }))
+}
+
+pub fn Batch.lamp(mut b: Batch, x: f32, z: f32, theta: f32) {
+    let post = at(x, 0.046, z).yaw(theta)
+    let top = post.point(v(0.0, 0.58, 0.0))
+    let foot = post.origin
+    b.tube(0x42484a, foot, top, 0.012)
+    b.tube(0x42484a, foot, foot.add(v(0.0, 0.084, 0.0)), 0.025)
+    b.tube(METAL, top, post.point(v(0.0, 0.63, 0.165)), 0.010)
+    b.block(PAPER, bloodshot.Transform3D.compose(post, at(0.0, 0.635, 0.19)), v(0.053, 0.025, 0.105))
+}
+
+priv fn crossing(mut b: Batch, x: f32, z: f32, theta: f32) {
+    let p = at(x, 0.0, z).yaw(theta)
+    for i in 0..8u64 {
+        b.block(0xeee9da, bloodshot.Transform3D.compose(p, at(i.to_f32() * 0.128 - 0.448, 0.0, 0.732)), v(0.061, 0.008, 0.197))
+    }
+    b.block(PAPER, bloodshot.Transform3D.compose(p, at(-0.25, 0.0, 0.913)), v(0.494, 0.009, 0.028))
+}
+
+priv fn signal(mut b: Batch, x: f32, z: f32, theta: f32) {
+    let frame = at(x, 0.05, z).yaw(theta)
+    b.tube(INK, frame.origin, frame.point(v(0.0, 0.39, 0.0)), 0.012)
+    b.block(INK, bloodshot.Transform3D.compose(frame, at(0.0, 0.40, 0.0)), v(0.068, 0.157, 0.069))
+    let lit = if theta > 1.0 { 0x34f68cu32 } else { 0xff3820u32 }
+    b.box(lit, frame.point(v(0.0, if theta > 1.0 { 0.35 } else { 0.445 }, 0.038)), v(0.035, 0.034, 0.034))
+}
+
+priv fn boulevard(mut b: Batch, frame: bloodshot.Transform3D, length: f32) {
+    let n = std.f32.round((length - 1.8) / 0.51).to_u64()
+    let pitch = (length - 1.8) / n.to_f32()
+    for i in 0..n {
+        b.block(0xeeeada, bloodshot.Transform3D.compose(frame, at(0.0, 0.0, 0.9 + (i.to_f32() + 0.5) * pitch)), v(0.022, 0.006, pitch * 0.54))
+    }
+    for k in 0..2u64 {
+        let off = 2.0 * k.to_f32() - 1.0
+        b.block(0xd0cec1, bloodshot.Transform3D.compose(frame, at(0.526 * off, -0.001, length * 0.5)), v(0.018, 0.006, length - 1.77))
+    }
+}
+
+priv fn square(mut b: Batch) {
+    b.pad(0xe5e2d9, v(0.0, 0.041, 0.0), v(13.45, 0.015, 6.98), 0.46)
+    b.pad(0x719f42, v(0.0, 0.055, 0.0), v(12.99, 0.011, 6.59), 0.47)
+    b.pad(0xe5e2d9, v(0.0, 0.065, 0.0), v(12.06, 0.011, 5.85), 0.19)
+    // An active site before the letters rise. Gravel strips and a grid of marked foundations.
+    for i in 0..17u64 {
+        let x = -5.60 + 0.7 * i.to_f32()
+        b.box(0xc0bcae, v(x, 0.078, 0.0), v(0.012, 0.006, 5.82))
+    }
+    for i in 0..9u64 {
+        b.box(0xbcb7aa, v(0.0, 0.078, -2.80 + 0.7 * i.to_f32()), v(12.02, 0.005, 0.012))
+    }
+    for i in 0..2u64 {
+        let side = 2.0 * i.to_f32() - 1.0
+        for j in 0..4u64 {
+            let x = -4.95 + 3.3 * j.to_f32()
+            b.box(PAVING, v(x, 0.076, 3.08 * side), v(0.82, 0.025, 0.36))
+            if j < 3 { b.box(0x3e722d, v(x + 1.61, 0.154, 3.11 * side), v(1.64, 0.17, 0.19)) }
+        }
+        for j in 0..4u64 {
+            b.lamp(side * 6.81, -2.8 + 1.84 * j.to_f32(), side * HALF_PI)
+        }
+    }
+}
+
+pub fn road_plan(mut b: Batch, poster: bool) {
+    // The river lies below the street grid and passes underneath the bridges.
+    b.box(ASPHALT, v(-6.0, -0.31, RIVER - BANK - 21.0), v(92.0, 0.60, 42.0))
+    b.box(ASPHALT, v(-6.0, -0.31, RIVER + BANK + 16.0), v(92.0, 0.60, 32.0))
+    b.box(WATER, v(-6.0, -0.584, RIVER), v(92.0, 0.13, 2.0 * BANK + 0.01))
+    let xs = avenues()
+    let zs = streets()
+    if poster { zs.push(34.53) }
+    for i in 0..(xs.len() - 1) {
+        let xl = xs[i]
+        let xr = xs[i + 1]
+        let x = 0.5 * (xl + xr)
+        let w = xr - xl - 1.18
+        for j in 0..(zs.len() - 1) {
+            let zb = zs[j]
+            let zf = zs[j + 1]
+            let z = 0.5 * (zb + zf)
+            let d = zf - zb - 1.18
+            if j == 4 {
+                let top = RIVER - BANK
+                let low = RIVER + BANK
+                b.pad(PAVING, v(x, -0.078, 0.5 * (zb + 0.59 + top)), v(w, 0.122, top - zb - 0.59), 0.17)
+                b.pad(PAVING, v(x, -0.078, 0.5 * (zf - 0.59 + low)), v(w, 0.122, zf - 0.59 - low), 0.17)
+            } else {
+                b.pad(PAVING, v(x, -0.078, z), v(w, 0.122, d), 0.205)
+            }
+            boulevard(mut b, at(xl, 0.0, zb).yaw(HALF_PI), xr - xl)
+            if j != 4 {
+                boulevard(mut b, at(xl, 0.0, zb), zf - zb)
+            } else {
+                boulevard(mut b, at(xl, 0.0, zb), 3.12)
+                if i != 3 { boulevard(mut b, at(xl, 0.0, zf).yaw(3.14159265), 2.83) }
+            }
+            for side in 0..4u64 { crossing(mut b, xl, zb, HALF_PI * side.to_f32()) }
+            if j > 0 && j < 6 {
+                b.lamp(xl + 0.73, zb + 1.39, -HALF_PI)
+                b.lamp(xr - 0.73, zb + 3.02, HALF_PI)
+                b.lamp(x, zb + 0.685, 3.14159265)
+                b.lamp(xr - 2.0, zf - 0.70, 0.0)
+                signal(mut b, xl + 0.70, zb + 0.68, HALF_PI)
+                signal(mut b, xl - 0.69, zb - 0.68, 0.0)
+            }
+        }
+    }
+    square(mut b)
+}

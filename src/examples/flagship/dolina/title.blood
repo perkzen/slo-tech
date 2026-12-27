@@ -1,0 +1,92 @@
+/// The two blocks on the central square are actual letter-shaped buildings.
+/// Every floor repeats its footprint, including the courtyards in O, D and A.
+/// Nothing in the title is composited over the photograph.
+namespace bloodshot.dolina
+
+priv fn footprint(glyph: Glyph, width: f32, depth: f32) -> bloodshot.Mesh3D {
+    let outer = ring_points(glyph.outer, 1.0)
+    let holes: Vec<Vec<bloodshot.Point2>> = []
+    for j in 0..glyph.holes.len() { holes.push(ring_points(glyph.holes[j], 1.0)) }
+    let body = bloodshot.Mesh3D.extrude_polygon(outer, holes, bloodshot.ExtrudeOptions { depth: 1.0, centered: false })
+    let floor = bloodshot.Mesh3D {}
+    floor.push_mesh(body, bloodshot.Transform3D {}.pitch(-HALF_PI).scaled(width, depth, 1.0))
+    floor
+}
+
+priv fn facade(mut b: Batch, points: [i32], width: f32, depth: f32, top: f32, kind: u64) {
+    let ring = ring_points(points, 1.0)
+    for i in 0..ring.len() {
+        let p = ring[i]
+        let q = ring[(i + 1) % ring.len()]
+        let a = v(p.x * width, 0.0, -p.y * depth)
+        let d = v(q.x * width, 0.0, -q.y * depth).sub(a)
+        let len = d.length()
+        if len < 0.18 { continue }
+        let count = std.f32.max(1.0, std.f32.floor(len / 0.182)).to_u64()
+        let normal = std.f32.atan2(-d.z, d.x)
+        for j in 0..=count {
+            let pt = a.add(d.mul(j.to_f32() / count.to_f32()))
+            if kind == 2 || j == 0 || j == count || j % 3 == 0 {
+                let w = if kind == 2 { 0.047f32 } else { 0.024 }
+                b.block(if kind == 2 { STONE } else { 0x9ca9ac }, at(pt.x, top * 0.50, pt.z).yaw(normal), v(w, top, 0.022))
+            } else {
+                b.block(0x738a91, at(pt.x, top * 0.50, pt.z).yaw(normal), v(0.010, top, 0.006))
+            }
+        }
+    }
+}
+
+priv fn row(mut city: City, mut g: bloodshot.Geometry3D, glyphs: [Glyph], second: bool) {
+    let tech = city.tech
+    let width = if tech { if second { 2.75f32 } else { 3.66 } } else if second { 3.22f32 } else { 2.91 }
+    let depth = if tech { 2.59f32 } else { 2.45 }
+    let front = if second { if tech { 2.754f32 } else { 2.61 } } else { -0.15 }
+    let total = if second { 1.92f32 } else if tech { 2.153 } else { 2.01 }
+    for i in 0..glyphs.len {
+        let k = if second { (i + 1) % 4 } else { (i + 2) % 4 }
+        let b = Batch {}
+        let unit = footprint(glyphs[i], width, depth)
+        let pane = [0x61777du32, 0x779096, 0x4c6069, 0x688188]
+        let wall = [0xc6cecau32, 0xe7e6dd, 0xe7e0d9, 0xc3cacf]
+        // The narrow raised edge of a slab catches the sun at every floor.
+        for j in 0..6u64 {
+            let h = total * j.to_f32() / 6.0
+            let band = if k == 2 { 0.104f32 } else { 0.070 }
+            b.shape(wall[k], at(0.0, h, 0.0).scaled(1.0, band, 1.0), unit)
+            let stop = if j == 5 { total - 0.082 } else { total * (j + 1).to_f32() / 6.0 }
+            b.shape(pane[k], at(0.0, h + band, 0.0).scaled(1.0, stop - h - band, 1.0), unit)
+        }
+        facade(mut b, glyphs[i].outer, width, depth, total, k)
+        b.shape(wall[k], at(0.0, total - 0.082, 0.0).scaled(1.0, 0.115, 1.0), unit)
+        b.shape(0x411e25, at(0.0, total + 0.033, 0.0).scaled(1.0, 0.060, 1.0), unit)
+        b.shape(if tech { LACQUER } else { ROOF }, at(0.0, total + 0.093, 0.0).scaled(1.0, 0.065, 1.0), unit)
+        if tech && !second && i == 2 {
+            bled(mut city, mut g, mut b, v(0.969 * width, total + 0.124, -0.495 * depth), front)
+        }
+        let cue = if tech {
+            // Each roof reaches the top of its stroke on a percussion hit.
+            if second { 7.92 + i.to_f32() * 0.179 - 0.267 }
+            else { 6.49 + i.to_f32() * 0.358 - 0.303 }
+        } else if second { 6.99 + i.to_f32() * 0.125 } else { 6.115 + i.to_f32() * 0.125 }
+        let duration = if tech { if second { 0.452f32 } else { 0.541 } } else { 0.64 }
+        city.place(b.bake(mut g), at(0.0, 0.075, front), Motion { kind: .Tower, start: cue, a: total + 0.28, b: duration })
+    }
+}
+
+pub fn title_district(mut city: City, mut g: bloodshot.Geometry3D) {
+    if city.tech {
+        let top = sign_slo()
+        // Widen the existing counter just enough to contain the island.
+        let ring = top[2].holes[0].clone()
+        for i in 0..(ring.len() / 2) {
+            ring[i * 2] = 969 + (ring[i * 2] - 969) * 142 / 100
+            ring[i * 2 + 1] = 495 + (ring[i * 2 + 1] - 495) * 111 / 100
+        }
+        top[2].holes[0] = move ring
+        row(mut city, mut g, top, false)
+        row(mut city, mut g, sign_tech(), true)
+        return
+    }
+    row(mut city, mut g, sign_silicon(), false)
+    row(mut city, mut g, sign_dolina(), true)
+}
