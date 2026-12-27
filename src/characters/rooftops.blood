@@ -1,0 +1,85 @@
+/// The camera feeder, cow and trophy on the riverside roofs.
+namespace bloodshot.slotech
+
+/// The camera feeder. Lens faces +z, tray at y = 0 in front of it.
+pub fn feeder(mut g: bloodshot.Geometry3D) -> Kit {
+    let k = Kit {}
+    let sky = paint(108u8, 176u8, 214u8)
+    let cream = paint(246u8, 240u8, 226u8)
+    let yellow = paint(250u8, 196u8, 52u8)
+    let none: Vec<Vec<bloodshot.Point2>> = []
+    let house = bloodshot.Mesh3D.extrude_polygon([bloodshot.pt2(-0.62, 0.0), bloodshot.pt2(0.62, 0.0), bloodshot.pt2(0.62, 1.32), bloodshot.pt2(0.0, 1.80), bloodshot.pt2(-0.62, 1.32)], none, bloodshot.ExtrudeOptions { depth: 0.95, bevel: 0.06, bevel_segments: 5u32 })
+    k.put(mut g, move house, at(0.0, -0.05, -0.475), sky)
+    // Two roof boards meeting at the ridge.
+    for i in 0..2u64 {
+        let s = if i == 0 { 1.0f32 } else { -1.0 }
+        k.put(mut g, slab(1.02, 0.11, 1.30, 0.045), at(0.385 * s, 1.545, -0.42).rotated_about(v(0.0, 0.0, 1.0), -0.659 * s), yellow)
+    }
+    // Camera: a cream plate, black glass, lens rings and a status light.
+    k.put(mut g, slab(0.80, 0.80, 0.14, 0.06), at(0.0, 0.62, 0.03), cream)
+    let glass = bloodshot.Material3D { clearcoat: 1.0, coat_roughness: 0.02, roughness: 0.25, ..paint(12u8, 13u8, 18u8) }
+    k.put(mut g, puck(0.285, 0.06, 0.012), at(0.0, 0.64, 0.08).rotated_about(v(1.0, 0.0, 0.0), 1.5707964), glass)
+    k.put(mut g, bloodshot.Mesh3D.ring(0.165, 0.205, 0.05, 0.012, 56), at(0.0, 0.64, 0.145).rotated_about(v(1.0, 0.0, 0.0), 1.5707964), bloodshot.Material3D { albedo: v(0.75, 0.76, 0.78), metallic: 1.0, roughness: 0.25 })
+    k.put(mut g, ball(1.0), at(0.0, 0.64, 0.125).scaled(0.15, 0.15, 0.06), bloodshot.Material3D { film_thickness_nm: 420.0, ..glass })
+    k.put(mut g, ball(0.024), at(0.0, 0.86, 0.145), glow(9.0, 1.2, 0.5))
+    // Tray, rim and perch.
+    k.put(mut g, slab(1.34, 0.09, 1.10, 0.04), at(0.0, -0.07, 0.42), yellow)
+    k.put(mut g, slab(1.34, 0.17, 0.06, 0.028), at(0.0, -0.01, 0.95), yellow)
+    k.put(mut g, slab(0.06, 0.17, 1.02, 0.028), at(0.65, -0.01, 0.44), yellow)
+    k.put(mut g, slab(0.06, 0.17, 1.02, 0.028), at(-0.65, -0.01, 0.44), yellow)
+    let dark = bloodshot.Mesh3D {}
+    let pale = bloodshot.Mesh3D {}
+    for i in 0..45u64 {
+        let p = v((chance(i, 1) - 0.5) * 1.18, -0.012 + 0.03 * chance(i, 2), 0.06 + chance(i, 3) * 0.83)
+        let pose = bloodshot.Transform3D.at(p).yaw(chance(i, 4) * 6.28).scaled(0.043, 0.018, 0.023)
+        if i % 3 == 0 { pale.push_mesh(bloodshot.Mesh3D.icosphere(1.0, 0u32), pose) } else { dark.push_mesh(bloodshot.Mesh3D.icosphere(1.0, 0u32), pose) }
+    }
+    k.put(mut g, move dark, bloodshot.Transform3D {}, paint(62u8, 48u8, 38u8))
+    k.put(mut g, move pale, bloodshot.Transform3D {}, paint(222u8, 186u8, 120u8))
+    k.put(mut g, post(0.07, 0.07, 0.28), at(0.0, -0.35, 0.1), paint(150u8, 104u8, 66u8))
+    k
+}
+
+/// A spotted cow with a smart collar and a winner's cup.
+pub fn cow(mut g: bloodshot.Geometry3D) -> Kit fails { bloodshot.Error } {
+    let k = Kit {}
+    let o = bloodshot.Transform3D {}
+    let hide = paint(248u8, 244u8, 236u8)
+    let spot = paint(48u8, 40u8, 40u8)
+    let pink = paint(240u8, 164u8, 160u8)
+    k.put(mut g, clay([rod(-0.42, 0.74, 0.10, 0.36, 0.76, 0.10, 0.235), rod(-0.42, 0.74, -0.10, 0.36, 0.76, -0.10, 0.235)
+        rod(-0.46, 0.60, 0.17, -0.47, 0.07, 0.18, 0.075), rod(-0.46, 0.60, -0.17, -0.47, 0.07, -0.18, 0.075), rod(0.38, 0.60, 0.17, 0.40, 0.07, 0.18, 0.075), rod(0.38, 0.60, -0.17, 0.40, 0.07, -0.18, 0.075)
+        rod(0.50, 0.90, 0.0, 0.70, 1.08, 0.0, 0.16)], 0.12, 120.0)?, o, hide)
+    k.put(mut g, clay([rod(0.72, 1.18, 0.0, 0.86, 1.10, 0.0, 0.175)], 0.1, 70.0)?, o, hide)
+    k.put(mut g, ball(1.0), at(0.985, 1.03, 0.0).scaled(0.115, 0.115, 0.15), pink)
+    k.put(mut g, ball(1.0), at(-0.20, 0.52, 0.0).scaled(0.15, 0.10, 0.13), pink)
+    let marks = [v(-0.30, 0.86, 0.20), v(0.16, 0.76, 0.225), v(-0.52, 0.66, 0.16), v(0.34, 0.94, 0.12), v(-0.02, 0.98, 0.0)]
+    for i in 0..5u64 {
+        k.put(mut g, ball(1.0), bloodshot.Transform3D.at(marks[i]).scaled(0.17 + 0.04 * chance(i, 2), 0.13 + 0.03 * chance(i, 6), 0.135), spot)
+    }
+    for i in 0..2u64 {
+        let s = if i == 0 { 1.0f32 } else { -1.0 }
+        k.put(mut g, ball(1.0), at(0.69, 1.23, 0.235 * s).rotated_about(v(1.0, 0.0, 0.0), 0.3 * s).scaled(0.06, 0.055, 0.13), spot)
+        k.put(mut g, post(0.04, 0.012, 0.15), at(0.70, 1.33, 0.10 * s).rotated_about(v(1.0, 0.0, 0.0), 0.35 * s), paint(226u8, 206u8, 160u8))
+        k.put(mut g, ball(0.034), at(0.90, 1.18, 0.135 * s), spot)
+        k.put(mut g, ball(0.022), at(1.08, 1.05, 0.055 * s), paint(150u8, 80u8, 84u8))
+    }
+    k.put(mut g, clay([rod(-0.64, 0.86, 0.0, -0.76, 0.50, 0.04, 0.025), rod(-0.76, 0.50, 0.04, -0.77, 0.42, 0.04, 0.05)], 0.04, 50.0)?, o, spot)
+    let neck = at(0.60, 0.99, 0.0).rotated_about(v(0.0, 0.0, 1.0), -0.84)
+    k.put(mut g, bloodshot.Mesh3D.ring(0.165, 0.205, 0.10, 0.015, 48), neck, finish(0x84cc16))
+    k.put(mut g, slab(0.133, 0.145, 0.065, 0.016), at(0.608, 0.971, 0.211), finish(0x65a30d))
+    k.put(mut g, ball(0.017), at(0.633, 1.004, 0.242), glow(0.3, 3.6, 0.1))
+    k
+}
+
+pub fn trophy(mut g: bloodshot.Geometry3D) -> Kit {
+    let k = Kit {}
+    let gold = bloodshot.Material3D { albedo: v(0.98, 0.66, 0.18), metallic: 0.9, roughness: 0.22 }
+    k.put(mut g, bloodshot.Mesh3D.lathe([bloodshot.profile3d(0.0, 0.22), bloodshot.profile3d(0.17, 0.22), bloodshot.profile3d(0.15, 0.27), bloodshot.profile3d(0.045, 0.33), bloodshot.profile3d(0.04, 0.46), bloodshot.profile3d(0.14, 0.54), bloodshot.profile3d(0.22, 0.70), bloodshot.profile3d(0.24, 0.90), bloodshot.profile3d(0.21, 0.90), bloodshot.profile3d(0.18, 0.70), bloodshot.profile3d(0.0, 0.58)], 48), bloodshot.Transform3D {}, gold)
+    for i in 0..2u64 {
+        let s = if i == 0 { 1.0f32 } else { -1.0 }
+        k.put(mut g, bloodshot.mesh_torus(0.10, 0.024, 30, 12), at(0.27 * s, 0.75, 0.0).pitch(HALF_PI), gold)
+    }
+    k.put(mut g, slab(0.44, 0.22, 0.44, 0.03), at(0.0, 0.11, 0.0), paint(96u8, 56u8, 40u8))
+    k
+}

@@ -1,0 +1,137 @@
+/// Resolve the pose of each moving assembly from absolute film time.
+namespace bloodshot.slotech
+
+@derive(Copy)
+pub enum Action {
+    Still, Tower, Lift, Bounce, Pivot, Stack, Pop, Spin, Crane, Swing, Car, Boat, Flight, Bell, Rise, Exam, Minute, Parcel, Derrick, Flag, Rotor, Summit, Clap, Guard, Jaw, Beacon, Nameplate, Queue, Glint, Print, Medallion, Detour, Cycle
+}
+
+@derive(Copy)
+pub struct Motion {
+    pub kind: Action = .Still
+    pub part: BirdPart = .Head
+    pub start: f32 = 0.0
+    pub a: f32 = 0.0
+    pub b: f32 = 0.0
+    pub c: f32 = 0.0
+}
+
+pub struct Block {
+    pub model: Kit
+    pub frame: bloodshot.Transform3D
+    pub action: Motion
+}
+
+pub struct City { pub blocks: Vec<Block> = [], pub poster: bool = false }
+
+pub fn City.place(mut city: City, move model: Kit, frame: bloodshot.Transform3D, action: Motion) {
+    city.blocks.push(Block { model: move model, frame, action })
+}
+
+pub fn City.park(mut city: City, move model: Kit) {
+    city.place(move model, bloodshot.Transform3D {}, Motion {})
+}
+
+pub fn narrow(x: f32, lo: f32, hi: f32) -> f32 { ui.clamp01((x - lo) / (hi - lo)) }
+
+pub fn elastic(t: f32, start: f32, duration: f32) -> f32 {
+    let q = narrow(t, start, start + duration)
+    let rise = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.26, y1: 0.03, x2: 0.17, y2: 1.0 }, q)
+    rise + 0.048 * std.f32.sin(6.2831853 * q - 1.25) * std.f32.sin(3.14159265 * q)
+}
+
+pub fn motion(m: Motion, t: f32) -> bloodshot.Transform3D {
+    let dt = t - m.start
+    let o = bloodshot.Transform3D {}
+    match m.kind {
+        .Still => o
+        .Flag => cloth(t, m.a, m.b)
+        .Guard => wake(t, m.start, false)
+        .Jaw => wake(t, m.start, true)
+        .Beacon => {
+            let out = bloodshot.ease_at(bloodshot.Ease.CubicIn, narrow(t, 3.44 + 0.047 * m.a, 3.72 + 0.047 * m.a))
+            let q = std.f32.max(0.003, elastic(t, m.start, 0.304) * (1.0 - out))
+            at(0.0, 0.065 * std.f32.sin(6.649 * dt), 0.0).scaled(q, q, q)
+        }
+        .Glint => {
+            let u = narrow(dt, 0.0, 0.172)
+            let s = std.f32.max(0.004, std.f32.sin(u * 3.141593))
+            o.rotated_about(v(0.0, 0.0, 1.0), 0.096 + u * 0.38).scaled(s, s, s)
+        }
+        .Print => keepsake(dt)
+        .Medallion => {
+            let swap = bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(t, 9.341, 9.654))
+            let s = 1.0 - 0.974 * swap
+            at(0.0, 0.0, -0.091 * swap).scaled(s, s, 1.0)
+        }
+        .Detour => {
+            let show = elastic(t, m.start, 0.497)
+            let leave = bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(t, 5.883, 6.321))
+            at(0.0, m.a * (show - 1.0 - leave), 0.0)
+        }
+        .Cycle => cyclist(m, t)
+        .Queue => {
+            let roll = bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(t, 1.27, 1.977))
+            let again = bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(t, 3.742, 4.183))
+            at(0.147 * roll + 0.103 * again, 0.0, 0.0)
+        }
+        .Rotor => o.yaw(t * m.a)
+        .Parcel => at(0.0, -m.a * bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(dt, 0.0, 0.325)), 0.0)
+        .Clap => {
+            let retract = bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(dt, 0.0, 0.325))
+            let strike = bloodshot.ease_at(bloodshot.Ease.CubicIn, narrow(t, 4.424, 4.672))
+            let age = std.f32.max(0.0, t - 4.672)
+            let angle = 0.399 * (1.0 - strike) + 0.167 * std.f32.abs(std.f32.sin(18.0 * age)) * std.f32.exp(-6.0 * age)
+            at(0.0, -m.a * retract, 0.0).rotated_about(v(0.0, 0.0, 1.0), angle)
+        }
+        .Summit => {
+            let retract = bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(dt, 0.0, 0.325))
+            let scan = std.f32.max(0.008, elastic(t, m.a, 0.575))
+            at(0.0, -4.93 * retract, 0.0).scaled(1.0, scan, 1.0)
+        }
+        .Derrick => {
+            let retract = bloodshot.ease_at(bloodshot.Ease.CubicIn, narrow(dt, 0.0, 0.364))
+            at(0.0, -3.88 * retract, 0.0).yaw(0.372 + 0.424 * std.f32.sin(dt * 1.938))
+        }
+        .Tower => {
+            let up = elastic(t, m.start, if m.b > 0.0 { m.b } else { 0.64 })
+            at(0.0, m.a * (up - 1.0), 0.0)
+        }
+        .Lift => at(0.0, m.a * (elastic(t, m.start, 0.52) - 1.0), 0.0)
+        .Bounce => {
+            let u = narrow(dt, 0.0, 0.33)
+            let land = 1.0 - u * u
+            let age = std.f32.max(0.0, dt - 0.33)
+            at(0.0, m.a * land + 0.28 * std.f32.abs(std.f32.sin(17.0 * age)) * std.f32.exp(-6.0 * age), 0.0).yaw(0.86 * land)
+        }
+        .Pivot => {
+            let up = elastic(t, m.start, 0.5)
+            let scale = 0.01 + up * 0.99
+            at(0.0, m.a * (elastic(t, 0.08, 0.52) - 1.0), 0.0).pitch(-HALF_PI * (1.0 - up)).scaled(scale, scale, scale)
+        }
+        .Stack => {
+            let rise = elastic(t, m.start, 0.52)
+            let crash = bloodshot.ease_at(bloodshot.Ease.CircOut, narrow(t, 5.38 + m.b, 5.78 + m.b))
+            let again = elastic(t, 5.96 + m.b, 0.55)
+            at(0.0, m.a * (rise - 1.0 - crash * 0.86 + again * 0.7), 0.0)
+        }
+        .Pop => {
+            let u = std.f32.max(0.004, elastic(t, m.start, 0.4))
+            o.scaled(u, u, u)
+        }
+        .Spin => o.yaw(0.28 * std.f32.sin(t * 3.2 + m.a) + 6.2831853 * bloodshot.ease_at(bloodshot.Ease.QuintOut, narrow(dt, 0.0, 1.04)))
+        .Exam => at(0.0, 3.28 * (elastic(t, 1.48, 0.52) - 1.0), 0.0).yaw(3.14159265 * elastic(t, m.start, 0.43))
+        .Minute => at(0.0, m.a * (elastic(t, m.start, 0.52) - 1.0), 0.0).rotated_about(v(0.0, 0.0, 1.0), -6.2831853 * elastic(t, m.start + 0.205, 0.94))
+        .Crane => o.yaw(m.a * std.f32.sin(t * m.b + m.c))
+        .Swing => o.rotated_about(v(0.0, 0.0, 1.0), m.a * std.f32.sin(t * m.b + m.c))
+        .Car | .Boat => at(dt * m.a, 0.0, 0.0)
+        .Flight => bird_pose(t, m.part)
+        .Nameplate => {
+            let left = elastic(t, 5.013, 0.529)
+            let grow = 1.0 + left * 0.257
+            at(-0.554 * left, 0.0, 0.0).scaled(grow, grow, 1.0)
+        }
+        .Bell => o.pitch(m.a * std.f32.sin(dt * 9.0) * std.f32.exp(-2.2 * std.f32.max(dt, 0.0)))
+        .Rise => at(0.0, m.a * (elastic(t, m.start, 0.46) - 1.0), 0.0)
+    }
+}

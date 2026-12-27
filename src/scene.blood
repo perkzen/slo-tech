@@ -1,0 +1,91 @@
+/// Scene assembly and shutter sampling. One unit spans about ten metres.
+namespace bloodshot.slotech
+
+pub struct FilmWorld { pub city: City, pub panel: bloodshot.MeshId, pub panorama: bool, pub portrait: bool }
+
+pub fn build_world(mut g: bloodshot.Geometry3D, panorama: bool, portrait: bool, poster: bool) -> FilmWorld needs { std.sys.Fs, bloodshot.Host } fails { bloodshot.Error } {
+    let city = City { poster }
+    let b = Batch {}
+    road_plan(mut b, poster)
+    let grove = nursery()
+    let marks = load_marks(mut g)?
+    surroundings(mut b, grove, panorama || poster, city)
+    riverfront(mut b, grove)
+    riverside_studios(mut city, mut g, mut b, grove)?
+    dragons(mut city, mut g, mut b)?
+    workshops(mut city, mut g, mut b, grove, marks)
+    campus(mut city, mut g, mut b, grove, marks)
+    river_clubs(mut city, mut g, mut b, grove, marks)?
+    hillside(mut city, mut g, mut b, grove, marks)?
+    aviary(mut city, mut g, mut b, grove)?
+    if !portrait && !poster { instant_print(mut city, mut g, marks.birdbuddy)? }
+    traffic(mut city, mut g, grove, marks.lpp)?
+    city.park(b.town(mut g)?)
+    old_works(mut city, mut g, grove)?
+    title_district(mut city, mut g)
+    for i in 0..city.blocks.len() {
+        let p = city.blocks[i].model.props
+        for j in 0..p.len() {
+            if p[j].mesh.index.to_u64() >= g.spans.len() / 4 { fail bloodshot.err(bloodshot.ErrorKind.Verify, "empty district mesh $i.$j") }
+        }
+    }
+    FilmWorld { city: move city, panel: g.add(bloodshot.Mesh3D.panel()), panorama, portrait }
+}
+
+/// The collector's print brings events from different parts of the shot
+/// together. The main camera and the regular panorama always use film time.
+priv fn poster_time(m: Motion, now: f32) -> f32 {
+    match m.kind {
+        .Guard | .Jaw | .Beacon => 3.113
+        .Detour | .Car | .Boat | .Cycle | .Queue => 4.857
+        .Clap => 4.017
+        .Summit => 5.57
+        .Medallion => 8.999
+        _ => now
+    }
+}
+
+priv fn expose(r: FilmWorld, mut s: bloodshot.Scene3D, now: f32, shutter: f32) {
+    s.begin_shutter(camera(now, r), camera(now + shutter, r), bloodshot.Trace3D {
+        spp: 48u32, bounces: 4u32, sample_key: .Some(307u64)
+        denoise_passes: 2u32, coverage_filter: 0.52, min_spp: 12u32, adaptive_error: 0.06
+        environment: v(0.305, 0.392, 0.55)
+        zenith: v(0.05, 0.085, 0.13), dome_power: 0.78, exposure: 1.0
+        firefly_limit: 6.0, filter_glossy: 1.4
+    })
+    s.directional(r.panel, v(0.51, -0.81, -0.75).unit(), 1.62, v(4.52, 4.02, 3.31))
+    if r.portrait { s.directional(r.panel, v(-0.99, -0.36, 0.19).unit(), 26.0, v(1.87, 1.77, 1.55)) }
+    for i in 0..r.city.blocks.len() {
+        let block = r.city.blocks[i]
+        let m = block.action
+        let t = if r.city.poster { poster_time(m, now) } else { now }
+        if m.kind is .Glint && (t + shutter < m.start || t > m.start + 0.172) { continue }
+        if m.kind is .Print && t + shutter < m.start { continue }
+        if m.kind is .Flight && folded(m.part, t, shutter) { continue }
+        if m.kind is .Beacon && (t + shutter < m.start || t > 3.89) { continue }
+        if m.kind is .Rise && t + shutter < m.start { continue }
+        if m.kind is .Pivot && t + shutter < m.start { continue }
+        if m.kind is .Exam && t + shutter < 1.48 { continue }
+        if (m.kind is .Parcel || m.kind is .Derrick || m.kind is .Clap || m.kind is .Summit) && t > m.start + 0.38 { continue }
+        let still = m.kind is .Still
+        let a = bloodshot.Transform3D.compose(block.frame, motion(m, t))
+        let z = bloodshot.Transform3D.compose(block.frame, motion(m, t + shutter))
+        for j in 0..block.model.props.len() {
+            let item = block.model.props[j]
+            let pose = bloodshot.Transform3D.compose(a, item.pose)
+            if still { s.instance(item.mesh, pose, item.paint) }
+            else { s.moving_instance(item.mesh, pose, bloodshot.Transform3D.compose(z, item.pose), item.paint) }
+        }
+    }
+}
+
+impl bloodshot.Painter for FilmWorld {
+    fn draw(r: FilmWorld, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v: ui.View<bloodshot.PreviewMsg>) {
+        v.stack("city", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            expose(r, mut stage.scene3d, bloodshot.secs(sample.t_ns), stage.shutter_s)
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
+                log_contrast: 1.34, bloom_threshold: 1.62, bloom_intensity: 0.016, bloom_radius_px: 13.0, vignette: 0.165
+            })
+        }
+    }
+}

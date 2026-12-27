@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Bloodshot 0.1 compiles a film inside its own workspace. Mirror only Blood
+# sources into the private build directory and load assets from the project.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+engine=.build/bloodshot
+film="$engine/src/examples/flagship/slotech"
+mkdir -p "$film" target
+rm -f "$film"/*.blood
+for path in src/*.blood src/*/*.blood; do
+  [[ -f "$path" ]] || continue
+  dest="$film/${path##*/}"
+  if [[ -e "$dest" ]]; then
+    echo "Duplicate source filename at $path" >&2
+    exit 1
+  fi
+  cp "$path" "$dest"
+done
+"$engine/scripts/bloodshot" build slotech
+cp "$engine/target/slotech" target/film

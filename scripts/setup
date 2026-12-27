@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Keep Bloodshot, its packages and the compiler out of the film source.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+engine=.build/bloodshot
+revision=a913ceb3b1b9ba2f5138aa68262e0d5816c2a1fe
+if [[ ! -d "$engine/.git" ]]; then
+  git init -q "$engine"
+  git -C "$engine" remote add origin https://github.com/anomalyco/bloodshot.git
+fi
+if [[ "$(git -C "$engine" rev-parse --verify HEAD 2>/dev/null || true)" != "$revision" ]]; then
+  git -C "$engine" fetch -q --depth=1 origin "$revision"
+  git -C "$engine" checkout -q --detach "$revision"
+fi
+"$engine/scripts/bloodshot" setup --no-oidn
+touch .build/ready

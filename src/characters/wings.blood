@@ -1,0 +1,95 @@
+/// Between the flat sign and the perch, the bird has a continuous keel,
+/// a tapered tail, and two wings. Each wrist trails the shoulder by 29 ms.
+namespace bloodshot.slotech
+
+@derive(Copy)
+pub enum BirdPart { Head, Breast, Coverts, Torso, NearWing, FarWing, NearTips, FarTips }
+
+pub const TAKEOFF: f32 = 4.698
+pub const FOLD: f32 = 8.642
+
+pub fn folded(part: BirdPart, t: f32, shutter: f32) -> bool {
+    if part is .Head || part is .Breast || part is .Coverts { return false }
+    t + shutter < TAKEOFF || t > FOLD
+}
+
+priv fn pivot(p: bloodshot.V3, angle: f32, sx: f32, sy: f32, offset: bloodshot.V3) -> bloodshot.Transform3D {
+    let root = bloodshot.Transform3D.at(p.add(offset)).rotated_about(v(0.0, 0.0, 1.0), angle).scaled(sx, sy, 1.0)
+    bloodshot.Transform3D.compose(root, bloodshot.Transform3D.at(p.mul(-1.0)))
+}
+
+priv fn stroke(t: f32) -> f32 {
+    let a = (t - 4.754) * 28.19
+    std.f32.sin(a) + 0.117 * std.f32.sin(a + a)
+}
+
+/// The source wing becomes a layer of coverts as the breast tucks under
+/// the neck. At rest these two pieces reconstruct the flat sign exactly.
+pub fn unfold(t: f32, part: BirdPart) -> bloodshot.Transform3D {
+    let onset = bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(t, TAKEOFF, 5.136))
+    let settle = bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(t, 8.099, FOLD))
+    let air = onset * (1.0 - settle)
+    if part is .Breast {
+        return pivot(v(0.054, -0.079, 0.0), -0.93 * air, 1.0 - 0.366 * air, 1.0 - 0.231 * air, v(-0.031, 0.02, -0.05).mul(air))
+    }
+    if part is .Coverts {
+        return pivot(v(-0.173, -0.148, 0.0), -1.019 * air, 1.0 - air * 0.273, 1.0 + air * 0.193, v(-0.036, 0.116, 0.031).mul(air))
+    }
+    let sc = std.f32.max(air, 0.002)
+    if part is .Torso {
+        let root = at(-0.081, -0.085, 0.0).scaled(sc, sc, sc)
+        return bloodshot.Transform3D.compose(root, at(0.081, 0.085, 0.0))
+    }
+    let side = if part is .NearWing || part is .NearTips { 1.0f32 } else { -1.0f32 }
+    let wave = stroke(t)
+    let angle = 0.313 + 1.01 * wave + (if side < 0.0 { 0.085 } else { -0.088 })
+    let shoulder = at(-0.202, -0.032, side * (0.117 * air - 0.004))
+        .rotated_about(v(0.0, 0.0, 1.0), 0.241 + 0.131 * wave)
+        .yaw(-side * (0.409 - 0.066 * wave)).pitch(-side * angle).scaled(sc, sc, sc)
+    if part is .NearWing || part is .FarWing { return shoulder }
+    let bend = 0.763 * (stroke(t - 0.029) - wave) - 0.246
+    let wrist = at(-0.062, 0.0, 0.405 * side).pitch(-side * bend).yaw(-side * 0.385)
+    bloodshot.Transform3D.compose(shoulder, wrist)
+}
+
+priv fn fan(mut city: City, mut g: bloodshot.Geometry3D, bead: bloodshot.Mesh3D, side: f32) {
+    let inner = Batch {}
+    let dark = if side > 0.0 { 0x008c36u32 } else { 0x047638u32 }
+    inner.shape(dark, at(-0.064, 0.0, side * 0.217).yaw(-side * 0.104).scaled(0.243, 0.097, 0.336), bead)
+    inner.shape(0x49b232, at(0.006, 0.049, side * 0.218).scaled(0.156, 0.074, 0.309), bead)
+    for k in 0..3u64 {
+        let u = k.to_f32()
+        let p = at(-0.198 - 0.034 * u, 0.009, side * (0.146 + 0.103 * u)).yaw(side * (0.267 + 0.036 * u))
+        inner.shape(dark, p.scaled(0.194, 0.057, 0.091), bead)
+    }
+    city.place(inner.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Flight, part: if side > 0.0 { .NearWing } else { .FarWing } })
+    let outer = Batch {}
+    let ink = [0x008c36u32, 0x008736, 0x008335, 0x007832, 0x007033]
+    for k in 0..5u64 {
+        let u = k.to_f32()
+        let feather = at(0.092 - 0.083 * u, -0.003 * u, side * (0.193 - 0.035 * u)).yaw(side * (0.022 - 0.176 * u))
+        outer.shape(ink[k], feather.scaled(0.087, 0.043, 0.341 - u * 0.019), bead)
+    }
+    outer.shape(0x169936, at(-0.014, 0.02, side * 0.073).scaled(0.209, 0.064, 0.228), bead)
+    city.place(outer.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Flight, part: if side > 0.0 { .NearTips } else { .FarTips } })
+}
+
+pub fn plumage(mut city: City, mut g: bloodshot.Geometry3D) {
+    let body = Batch {}
+    let bead = bloodshot.Mesh3D.icosphere(1.0, 2u32).creased_normals(3.0)
+    let axis = v(0.0, 0.0, 1.0)
+    let spine = at(-0.239, -0.083, -0.04).rotated_about(axis, 0.213)
+    body.shape(0x46aa33, spine.scaled(0.513, 0.274, 0.201), bead)
+    body.shape(0xa5d076, at(-0.109, -0.148, -0.027).rotated_about(axis, 0.166).scaled(0.366, 0.237, 0.194), bead)
+    body.shape(0x008c36, at(-0.431, -0.041, -0.017).rotated_about(axis, 0.175).scaled(0.364, 0.177, 0.177), bead)
+    for k in 0..3u64 {
+        let u = k.to_f32() - 1.0
+        let plume = at(-0.848 - 0.104 * (1.0 - u * u), -0.179 + u * 0.067, -0.062 - u * 0.05)
+            .rotated_about(axis, 0.176 - u * 0.112).yaw(-0.169 * u)
+        let colour = [0x066638u32, 0x008337, 0x1d9e3a]
+        body.shape(colour[k], plume.scaled(0.438, 0.062, 0.082), bead)
+    }
+    city.place(body.bake(mut g), bloodshot.Transform3D {}, Motion { kind: .Flight, part: .Torso })
+    fan(mut city, mut g, bead, -1.0)
+    fan(mut city, mut g, bead, 1.0)
+}

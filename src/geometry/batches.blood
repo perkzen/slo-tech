@@ -1,0 +1,121 @@
+/// Keep the draw count proportional to finishes and moving assemblies, not the
+/// number of windows, railings or leaves. Build each batch once before playback.
+namespace bloodshot.slotech
+
+pub const HALF_PI: f32 = 1.570796327
+pub const PAPER: u32 = 0xfffcf2
+pub const INK: u32 = 0x18202b
+pub const METAL: u32 = 0xb7c1c6
+pub const GOLD: u32 = 0xffbd30
+pub const GLASS: u32 = 0x558899
+pub const DARK_GLASS: u32 = 0x264857
+pub const LIGHT_GLASS: u32 = 0x82bcca
+pub const ROOF: u32 = 0xe6001a
+pub const LACQUER: u32 = 0xf50921
+pub const WATER: u32 = 0x218b89
+pub const ASPHALT: u32 = 0x333741
+pub const PAVING: u32 = 0xd5d1c7
+pub const STONE: u32 = 0xebe4d9
+pub const LAWN: u32 = 0x78ae45
+pub const TILE: u32 = 0xb94f35
+pub const COPPER: u32 = 0x3e9279
+
+pub fn finish(c: u32) -> bloodshot.Material3D {
+    let rgb = bloodshot.V3.srgb((c >> 16).to_u8(), ((c >> 8) & 255).to_u8(), (c & 255).to_u8())
+    let base = bloodshot.Material3D { albedo: rgb, roughness: 0.68, base_ior: 1.4 }
+    if c == GLASS || c == DARK_GLASS || c == LIGHT_GLASS {
+        return bloodshot.Material3D { metallic: 0.22, roughness: 0.27, clearcoat: 0.48, coat_roughness: 0.19, ..base }
+    }
+    if c == METAL || c == GOLD {
+        return bloodshot.Material3D { metallic: 0.6, roughness: 0.32, ..base }
+    }
+    if c == WATER { return bloodshot.Material3D { roughness: 0.22, clearcoat: 0.60, coat_roughness: 0.13, ..base } }
+    if c == LACQUER {
+        return bloodshot.Material3D { albedo: v(0.628, 0.001, 0.008), roughness: 0.48, base_ior: 1.12, clearcoat: 0.16, coat_roughness: 0.29 }
+    }
+    if c == ROOF {
+        return bloodshot.Material3D { albedo: v(0.56, 0.001, 0.008), roughness: 0.53, base_ior: 1.12 }
+    }
+    base
+}
+
+pub struct Batch {
+    priv fittings: Kit = Kit {}
+    priv swatches: Vec<u32> = []
+    priv meshes: Vec<bloodshot.Mesh3D> = []
+}
+
+/// Width and depth are independent. Never stretch the face of the sign.
+pub fn Batch.logo(mut b: Batch, model: Kit, pose: bloodshot.Transform3D, width: f32, depth: f32) {
+    b.fittings.take(model, pose.scaled(width, width, depth))
+}
+
+priv fn Batch.slot(mut b: Batch, c: u32) -> u64 {
+    for i in 0..b.swatches.len() { if b.swatches[i] == c { return i } }
+    let i = b.swatches.len()
+    b.swatches.push(c)
+    b.meshes.push(bloodshot.Mesh3D {})
+    i
+}
+
+pub fn Batch.box(mut b: Batch, c: u32, p: bloodshot.V3, size: bloodshot.V3) {
+    let i = b.slot(c)
+    let r = size.mul(0.5)
+    b.meshes[i].push_box(p.sub(r), p.add(r), 1.0)
+}
+
+pub fn Batch.block(mut b: Batch, c: u32, pose: bloodshot.Transform3D, size: bloodshot.V3) {
+    let i = b.slot(c)
+    b.meshes[i].push_box_xform(size, pose, 1.0)
+}
+
+pub fn Batch.shape(mut b: Batch, c: u32, pose: bloodshot.Transform3D, mesh: bloodshot.Mesh3D) {
+    let i = b.slot(c)
+    b.meshes[i].push_mesh(mesh, pose)
+}
+
+pub fn Batch.tube(mut b: Batch, c: u32, a: bloodshot.V3, p: bloodshot.V3, r: f32) {
+    let i = b.slot(c)
+    b.meshes[i].push_tube(a, p, bloodshot.TubeOptions { r0: r, r1: r, segments: 8 })
+}
+
+pub fn Batch.word(mut b: Batch, c: u32, frame: bloodshot.Transform3D, text: [Glyph], height: f32) {
+    b.shape(c, frame, lettering(text, height, std.f32.max(0.017, 0.12 * height)))
+}
+
+pub fn Batch.bake(mut b: Batch, mut g: bloodshot.Geometry3D) -> Kit {
+    let k = Kit {}
+    k.take(b.fittings, bloodshot.Transform3D {})
+    while !b.meshes.is_empty() {
+        let mesh = b.meshes.pop() ?? bloodshot.Mesh3D {}
+        let c = b.swatches.pop() ?? PAPER
+        k.put(mut g, move mesh, bloodshot.Transform3D {}, finish(c))
+    }
+    k
+}
+
+/// Most of the town never moves. Feed its colours to the vertices of a single
+/// acceleration structure so a ray need not visit a city-sized mesh per colour.
+pub fn Batch.town(mut b: Batch, mut g: bloodshot.Geometry3D) -> Kit fails { bloodshot.Error } {
+    let k = Kit {}
+    k.take(b.fittings, bloodshot.Transform3D {})
+    let layer = bloodshot.Mesh3D {}
+    let paint: Vec<bloodshot.Paint3D> = []
+    let base = bloodshot.Material3D { albedo: v(1.0, 1.0, 1.0), roughness: 0.68, base_ior: 1.4 }
+    while !b.meshes.is_empty() {
+        let mesh = b.meshes.pop() ?? bloodshot.Mesh3D {}
+        let c = b.swatches.pop() ?? PAPER
+        let mat = finish(c)
+        if c == WATER || c == DARK_GLASS || c == GLASS || c == LIGHT_GLASS {
+            k.put(mut g, move mesh, bloodshot.Transform3D {}, mat)
+            continue
+        }
+        layer.push_mesh(mesh, bloodshot.Transform3D {})
+        for p in mesh.positions {
+            paint.push(bloodshot.Paint3D { source: p, tint: mat.albedo, roughness_delta: mat.roughness - base.roughness, metallic_delta: mat.metallic })
+        }
+    }
+    let id = g.painted_mesh(move layer, paint)?
+    k.props.push(Prop { mesh: id, pose: bloodshot.Transform3D {}, paint: move base })
+    k
+}

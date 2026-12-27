@@ -1,0 +1,109 @@
+/// Two neighbours on the quay. A clock marks the meetup, a caged studio mic
+/// and a red recording lamp mark the podcast. The cow has her own roof garden.
+namespace bloodshot.slotech
+
+priv fn meetup(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove, marks: Marks) {
+    let b = Batch {}
+    let navy = 0x001d48u32
+    let base = at(-5.029, 0.045, 5.86)
+    b.box(navy, v(0.0, 0.44, 0.0), v(3.12, 0.88, 1.18))
+    b.box(0xe7d8c0, v(0.0, 0.91, 0.0), v(3.25, 0.07, 1.32))
+    b.box(DARK_GLASS, v(0.0, 0.23, 0.593), v(3.06, 0.395, 0.022))
+    for j in 0..10u64 {
+        b.box(METAL, v(-1.51 + 0.335 * j.to_f32(), 0.24, 0.61), v(0.023, 0.436, 0.035))
+    }
+    b.board(navy, at(0.0, 0.817, 0.702), 3.40, 0.691)
+    b.word(PAPER, at(0.0, 0.666, 0.746), sign_meetup(), 0.330)
+    // The full-colour key from Maribor stands on the roof behind the audience.
+    b.logo(marks.meetup, at(-0.685, 1.837, -0.36).yaw(0.48), 1.374, 0.082)
+    b.box(0x3f95fc, v(-0.68, 0.983, -0.338), v(1.23, 0.072, 0.245))
+    for j in 0..14u64 {
+        let x = -1.279 + 0.206 * (j % 7).to_f32() + 0.095 * (j / 7).to_f32()
+        let z = 0.16 + 0.23 * (j / 7).to_f32()
+        grove.person(mut b, v(x, 0.95, z), j * 7 + 1)
+    }
+    grove.person(mut b, v(0.38, 0.95, -0.23), 11)
+    b.box(0x664332, v(0.38, 1.02, -0.135), v(0.14, 0.14, 0.076))
+    let clock = at(1.033, 1.61, 0.0).yaw(0.31)
+    b.tube(INK, v(1.03, 0.93, 0.0), clock.origin, 0.066)
+    b.shape(navy, clock.pitch(HALF_PI), puck(0.639, 0.113, 0.029))
+    b.shape(PAPER, clock.pitch(HALF_PI), puck(0.563, 0.137, 0.025))
+    for k in 0..12u64 {
+        let a = k.to_f32() * 0.5235988
+        let tick = at(0.482 * std.f32.sin(a), 0.482 * std.f32.cos(a), 0.143).rotated_about(v(0.0, 0.0, 1.0), -a)
+        b.block(navy, bloodshot.Transform3D.compose(clock, tick), v(0.025, 0.056, 0.016))
+    }
+    b.tube(INK, clock.point(v(0.0, 0.0, 0.151)), clock.point(v(-0.15, -0.26, 0.151)), 0.039)
+    city.place(b.bake(mut g), base, Motion { kind: .Lift, start: 2.98, a: 2.77 })
+    let hand = Batch {}
+    hand.tube(INK, v(0.0, 0.0, 0.168), v(0.0, 0.426, 0.168), 0.026)
+    hand.tube(0x3f95fc, v(0.0, 0.0, 0.162), v(0.0, 0.0, 0.199), 0.063)
+    city.place(hand.bake(mut g), bloodshot.Transform3D.compose(base, clock), Motion { kind: .Minute, start: 2.98, a: 2.77 })
+}
+
+priv fn radio(mut city: City, mut g: bloodshot.Geometry3D, marks: Marks) {
+    let b = Batch {}
+    let coal = 0x161416u32
+    let accent = 0xeb3f6cu32
+    let origin = at(-1.62, 0.05, 5.88)
+    b.box(coal, v(0.0, 0.415, 0.0), v(2.84, 0.83, 1.31))
+    for i in 0..3u64 {
+        b.box(0x687a83, v(1.428, 0.14 + i.to_f32() * 0.238, 0.0), v(0.037, 0.115, 1.213))
+    }
+    b.board(coal, at(0.0, 0.641, 0.693), 2.97, 1.16)
+    b.logo(marks.podcast, at(0.0, 0.642, 0.735), 2.62, 0.053)
+    b.box(accent, v(0.0, 0.893, 0.0), v(2.91, 0.069, 1.35))
+    // Truss and hot red tally beside the mic.
+    for s in [-1.0f32, 1.0] {
+        let x = s * 1.14
+        for z in [-0.40f32, 0.24] { b.tube(accent, v(x, 0.87, z), v(x, 2.39, z), 0.032) }
+        b.tube(accent, v(x, 2.39, -0.40), v(x, 2.39, 0.24), 0.032)
+        b.tube(accent, v(x, 0.88, -0.40), v(x, 2.38, 0.24), 0.024)
+        b.tube(accent, v(x, 0.88, 0.24), v(x, 2.38, -0.40), 0.024)
+        b.tube(accent, v(x, 1.61, -0.40), v(x, 1.61, 0.24), 0.026)
+    }
+    b.tube(accent, v(-1.14, 2.39, -0.40), v(1.14, 2.39, -0.40), 0.034)
+    b.board(accent, at(0.531, 1.56, 0.405), 1.04, 0.373)
+    b.word(PAPER, at(0.531, 1.473, 0.45), sign_onair(), 0.155)
+    b.tube(INK, v(0.55, 0.90, 0.38), v(0.55, 1.48, 0.38), 0.034)
+    let mic = at(-0.49, 0.931, -0.018).yaw(0.24)
+    b.shape(METAL, mic, puck(0.377, 0.079, 0.022))
+    b.tube(INK, mic.origin, mic.point(v(0.0, 0.525, 0.0)), 0.068)
+    for i in [-1.0f32, 1.0] {
+        b.tube(METAL, mic.point(v(0.0, 0.35, 0.0)), mic.point(v(i * 0.386, 0.54, 0.0)), 0.045)
+        b.tube(METAL, mic.point(v(i * 0.386, 0.53, 0.0)), mic.point(v(i * 0.386, 1.07, 0.0)), 0.046)
+        b.tube(INK, mic.point(v(i * 0.285, 1.07, 0.0)), mic.point(v(i * 0.448, 1.07, 0.0)), 0.090)
+    }
+    b.shape(PAPER, bloodshot.Transform3D.compose(mic, at(0.0, 0.531, 0.0)), puck(0.333, 1.044, 0.26))
+    for i in 0..6u64 {
+        let pose = bloodshot.Transform3D.compose(mic, at(0.0, 0.821 + 0.099 * i.to_f32(), 0.0))
+        b.shape(coal, pose, puck(0.338, 0.053, 0.011))
+    }
+    b.block(METAL, bloodshot.Transform3D.compose(mic, at(0.0, 1.072, 0.32)), v(0.101, 0.612, 0.042))
+    city.place(b.bake(mut g), origin, Motion { kind: .Lift, start: 3.505, a: 2.67 })
+}
+
+priv fn garden(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove, marks: Marks) fails { bloodshot.Error } {
+    let base = v(3.12, 0.044, 5.98)
+    b.pad(0x6ba634, base, v(5.89, 0.033, 1.919), 0.23)
+    let hub = Office { w: 3.49, d: 1.30, floors: 2, pane: 0x528e85, wall: PAPER, style: 2, plant: false }
+    b.office(base.add(v(-0.38, 0.036, 0.0)), hub)
+    let h = hub.height() + 0.08
+    b.pad(0x65a30d, v(2.74, h, 5.98), v(3.39, 0.05, 1.247), 0.085)
+    b.board(0xffffff, at(2.74, 0.553, 6.911), 3.39, 0.988)
+    b.logo(marks.moohero, at(2.74, 0.553, 6.956), 2.963, 0.045)
+    city.place(cow(mut g)?, at(2.13, h + 0.05, 6.01).yaw(-0.542).scaled(1.05, 1.05, 1.05), Motion { kind: .Pop, start: 4.14 })
+    city.place(trophy(mut g), at(3.86, h + 0.045, 5.98).yaw(0.41).scaled(1.33, 1.33, 1.33), Motion { kind: .Pop, start: 4.71 })
+    for i in 0..8u64 {
+        grove.tree(mut b, v(4.99 + 1.45 * chance(i, 39), 0.078, 5.29 + 1.36 * chance(i, 153)), 0.68 + chance(i, 49) * 0.34, 17 + 3 * i)
+    }
+}
+
+pub fn river_clubs(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove, marks: Marks) fails { bloodshot.Error } {
+    meetup(mut city, mut g, grove, marks)
+    radio(mut city, mut g, marks)
+    garden(mut city, mut g, mut b, grove, marks)?
+    for i in 0..23u64 {
+        grove.person(mut b, v(-6.40 + i.to_f32() * 0.268, 0.05, 6.84 + chance(i, 33) * 0.25), i * 5 + 41)
+    }
+}

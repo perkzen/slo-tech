@@ -2,7 +2,7 @@
 .env
 .env.*
 node_modules/
-.runtime/
+.build/
 target/
 renders/
 *.wav
@@ -14,3 +14,5 @@ renders/
 *.flac
 *.mkv
 *.zip
+
+assets/audio/
