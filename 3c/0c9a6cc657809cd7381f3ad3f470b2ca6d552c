@@ -1,0 +1,79 @@
+scripts/build
+  s_d5a6cf6a2c31ae::t_70a56eef559f44 1-20
+Makefile
+  s_d5a6cf6a2c31ae::t_70a56eef559f44 1-41
+.gitignore
+  s_d5a6cf6a2c31ae::t_c1c95152f1df42 5,17-18
+README.md
+  s_d5a6cf6a2c31ae::t_0cba6bd96cfc14 3,5,7-45
+scripts/setup
+  s_d5a6cf6a2c31ae::t_00212e8bc4aa7c 1-16
+src/animation/camera.blood
+  s_d5a6cf6a2c31ae::t_591affe07b08f6 1-34
+src/animation/motion.blood
+  s_d5a6cf6a2c31ae::t_2f790cbe879a73 1-2,6,12,25,128
+src/animation/traffic.blood
+  s_d5a6cf6a2c31ae::t_c3c346fa8af0e9 3,188
+src/characters/dragon.blood
+  s_d5a6cf6a2c31ae::t_0e7eb426276a46 1,3
+src/characters/parakeet.blood
+  s_d5a6cf6a2c31ae::t_8588c7be0a62e9 3,7-8,19,34-35,37,40-41,46-54,107,138,145-148,157-158
+src/characters/rooftops.blood
+  s_d5a6cf6a2c31ae::t_9b80c56ae58dc0 1-2
+src/characters/wings.blood
+  s_d5a6cf6a2c31ae::t_c77c1358942de1 1-95
+src/city/architecture.blood
+  s_d5a6cf6a2c31ae::t_9db86eee82e79c 2
+src/city/blocks.blood
+  s_d5a6cf6a2c31ae::t_b93f3cb41b4740 2,104,107,114
+src/city/bridges.blood
+  s_d5a6cf6a2c31ae::t_544660da01d1e4 1,3,90,98,118,129,146
+src/city/castle.blood
+  s_d5a6cf6a2c31ae::t_9163f5f16ad060 2,93,127
+src/city/community.blood
+  s_d5a6cf6a2c31ae::t_8343ed192f42ff 3,16,18,54
+src/city/construction.blood
+  s_d5a6cf6a2c31ae::t_f892fe1f63ca3c 3,72,137-138,142,144
+src/city/island.blood
+  s_d5a6cf6a2c31ae::t_c2003ae2adaf51 1,3,78
+src/city/robotics.blood
+  s_d5a6cf6a2c31ae::t_0fc673f1049746 3
+src/city/rooftop_details.blood
+  s_d5a6cf6a2c31ae::t_ec879c8d814ef2 2
+src/city/startups.blood
+  s_d5a6cf6a2c31ae::t_c58f474d9b3928 3,82
+src/city/streets.blood
+  s_d5a6cf6a2c31ae::t_8672ae7eac1968 3
+src/city/title.blood
+  s_d5a6cf6a2c31ae::t_165065e4f10834 2,4,40-43,61-63,65-67,73-78,80-82
+src/city/workshops.blood
+  s_d5a6cf6a2c31ae::t_7800914ff4f77b 1,3
+src/geometry/batches.blood
+  s_d5a6cf6a2c31ae::t_61fdd0f91e5cb0 1-121
+src/geometry/lettering.blood
+  s_d5a6cf6a2c31ae::t_622c753b0b3074 3,75
+src/geometry/logos.blood
+  s_d5a6cf6a2c31ae::t_53e1c28e01cc0a 3,11-12,21,46-47
+src/geometry/shapes.blood
+  s_d5a6cf6a2c31ae::t_51bded499bf471 1-2,14
+src/main.blood
+  s_d5a6cf6a2c31ae::t_e16b49f87da1ea 1,4-30,35-60
+src/scene.blood
+  s_d5a6cf6a2c31ae::t_c36c89e2a73df2 1-2,4,6-7,13-15,20-21,32,48,52,56,64,82-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3c0c9a6cc657809cd7381f3ad3f470b2ca6d552c",
+  "prompts": {},
+  "sessions": {
+    "s_d5a6cf6a2c31ae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b7e6-2cf5-7390-8150-f66f18407dc9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "perkzen <73199603+perkzen@users.noreply.github.com>"
+    }
+  }
+}
