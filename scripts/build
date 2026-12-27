@@ -17,4 +17,9 @@ for path in src/*.blood src/*/*.blood; do
   cp "$path" "$dest"
 done
 "$engine/scripts/bloodshot" build slotech
-cp "$engine/target/slotech" target/film
+# Publish a fresh inode so a render can keep running during a rebuild.
+tmp="$(mktemp target/.film.XXXXXX)"
+trap 'rm -f "$tmp"' EXIT
+cp "$engine/target/slotech" "$tmp"
+chmod +x "$tmp"
+mv -f "$tmp" target/film

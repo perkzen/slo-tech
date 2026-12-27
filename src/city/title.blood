@@ -81,3 +81,91 @@ pub fn title_district(mut city: City, mut g: bloodshot.Geometry3D) {
     row(mut city, mut g, top, false)
     row(mut city, mut g, sign_tech(), true)
 }
+
+/// The island, church and boat share the opening inside the first row's O.
+priv fn belfry(mut b: Batch, p: bloodshot.V3) {
+    let ochre = 0xffdfa1u32
+    let roof = 0x384f56u32
+    b.box(ochre, p.add(v(0.0, 0.194, 0.0)), v(0.141, 0.426, 0.141))
+    for j in 0..2u64 {
+        let q = bloodshot.Transform3D.at(p).yaw(j.to_f32() * HALF_PI)
+        b.block(0x53342c, bloodshot.Transform3D.compose(q, at(0.0, 0.339, 0.071)), v(0.050, 0.089, 0.012))
+        b.shape(PAPER, bloodshot.Transform3D.compose(q, at(0.0, 0.236, 0.063).pitch(HALF_PI)), tipped(0.044, 0.044, 0.021))
+        b.block(INK, bloodshot.Transform3D.compose(q, at(0.0, 0.248, 0.086)), v(0.008, 0.029, 0.004))
+    }
+    for y in [0.195f32, 0.289, 0.406] {
+        b.box(0xfff8d7, p.add(v(0.0, y, 0.0)), v(0.157, 0.013, 0.157))
+    }
+    let spire = bloodshot.Mesh3D.lathe([
+        bloodshot.profile3d(0.124, 0.0), bloodshot.profile3d(0.122, 0.016)
+        bloodshot.profile3d(0.079, 0.056), bloodshot.profile3d(0.051, 0.124)
+        bloodshot.profile3d(0.012, 0.306), bloodshot.profile3d(0.0, 0.335)
+    ], 4)
+    b.shape(roof, bloodshot.Transform3D.at(p.add(v(0.0, 0.409, 0.0))).yaw(0.785398), spire)
+    b.tube(GOLD, p.add(v(0.0, 0.701, 0.0)), p.add(v(0.0, 0.802, 0.0)), 0.008)
+    b.tube(GOLD, p.add(v(-0.027, 0.767, 0.0)), p.add(v(0.027, 0.767, 0.0)), 0.007)
+}
+
+priv fn chapel(mut b: Batch, p: bloodshot.V3, size: f32, wide: bool) {
+    let t = bloodshot.Transform3D.at(p).yaw(if wide { HALF_PI } else { 0.0 }).scaled(size, size, size)
+    b.block(0xfff3d9, bloodshot.Transform3D.compose(t, at(0.0, 0.093, 0.0)), v(0.209, 0.186, 0.354))
+    b.shape(0x993925, bloodshot.Transform3D.compose(t, at(0.0, 0.187, 0.0)), gable(0.251, 0.115, 0.391))
+    b.block(0x6d3522, bloodshot.Transform3D.compose(t, at(0.0, 0.054, 0.18)), v(0.047, 0.108, 0.010))
+    for i in 0..3u64 {
+        b.block(0x6b4432, bloodshot.Transform3D.compose(t, at(0.106, 0.106, -0.097 + i.to_f32() * 0.097)), v(0.011, 0.066, 0.036))
+    }
+}
+
+priv fn island(mut b: Batch) {
+    let rounded = bloodshot.Mesh3D.icosphere(1.0, 2u32).creased_normals(3.0)
+    b.shape(0xdbce9a, at(0.0, -0.087, 0.0).scaled(0.637, 0.168, 0.433), rounded)
+    b.shape(0x80a540, at(-0.014, -0.006, -0.018).scaled(0.575, 0.183, 0.389), rounded)
+    b.pad(0xbab785, v(0.001, 0.022, -0.026), v(0.652, 0.161, 0.36), 0.143)
+    b.pad(0xa6c14d, v(0.001, 0.18, -0.026), v(0.675, 0.008, 0.385), 0.137)
+    // An east-facing landing and a long white stair climbing up to the bells.
+    b.box(0xb17b46, v(0.079, 0.026, 0.456), v(0.242, 0.036, 0.089))
+    for i in 0..15u64 {
+        let t = i.to_f32() / 14.0
+        let h = 0.045 + 0.152 * t
+        b.box(if i % 2 == 0 { STONE } else { PAPER }, v(0.078, h - 0.024, 0.421 - 0.29 * t), v(0.113, 0.048, 0.023))
+    }
+    belfry(mut b, v(0.135, 0.188, 0.018))
+    chapel(mut b, v(-0.064, 0.188, -0.061), 1.08, false)
+    chapel(mut b, v(-0.22, 0.143, 0.118), 0.587, true)
+    chapel(mut b, v(0.287, 0.128, -0.099), 0.584, false)
+    let colors = [0x197549u32, 0x529332, 0x3e7828, 0x275426, 0x6ea63d]
+    for i in 0..29u64 {
+        let a = 6.2831853 * i.to_f32() / 29.0
+        let x = 0.456 * std.f32.cos(a)
+        let z = 0.289 * std.f32.sin(a)
+        if z > 0.0 && x > -0.091 && x < 0.224 { continue }
+        let h = 0.062 + chance(i, 69) * 0.105
+        let c = colors[(i * 3) % 5]
+        b.shape(c, at(x, h + 0.041, z).scaled(0.079, h, 0.067), rounded)
+    }
+}
+
+priv fn pletna(mut b: Batch, pose: bloodshot.Transform3D) {
+    b.shape(0x9a4f20, pose.scaled(0.191, 0.034, 0.054), bloodshot.Mesh3D.icosphere(1.0, 2u32))
+    for i in 0..5u64 {
+        let q = bloodshot.Transform3D.compose(pose, at((i.to_f32() - 2.0) * 0.037, 0.069, 0.0))
+        b.block(if i % 2 == 0 { 0xd52129 } else { PAPER }, q, v(0.037, 0.021, 0.107))
+    }
+    for s in [-1.0f32, 1.0] {
+        b.tube(0x583a26, pose.point(v(-0.077, 0.009, 0.012 * s)), pose.point(v(-0.125, -0.01, 0.114 * s)), 0.008)
+    }
+}
+
+priv fn island_lake(mut city: City, mut g: bloodshot.Geometry3D, mut roof: Batch, p: bloodshot.V3, front: f32) {
+    roof.shape(0x009cbd, bloodshot.Transform3D.at(p.sub(v(0.0, 0.028, 0.0))).scaled(1.268, 1.0, 0.984), post(1.0, 1.0, 0.028))
+    for i in 0..43u64 {
+        let a = i.to_f32() * 2.399963
+        let r = 0.651 + chance(i, 49) * 0.26
+        let q = p.add(v(1.08 * std.f32.cos(a) * r, 0.003, 0.807 * std.f32.sin(a) * r))
+        roof.box(if i % 3 == 0 { 0xa2e9dd } else { 0x3dcbd1 }, q, v(0.037 + 0.081 * chance(i, 19), 0.004, 0.013))
+    }
+    pletna(mut roof, bloodshot.Transform3D.at(p.add(v(-0.667, 0.021, 0.37))).yaw(-0.2))
+    let small = Batch {}
+    island(mut small)
+    city.place(small.bake(mut g), bloodshot.Transform3D.at(p.add(v(0.0, 0.075, front))), Motion { kind: .Rise, start: 7.319, a: 1.075 })
+}

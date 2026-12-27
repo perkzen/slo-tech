@@ -102,9 +102,9 @@ pub fn hillside(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove
     exchange(mut city, mut g, mut b, marks)
     pennant(mut city, mut g, castle(mut b, grove))?
     grove.patch(mut b, v(-1.98, 0.045, -6.817), v(0.370, 0.89, 3.657), 8, 6619)
-    grove.patch(mut b, v(-5.73, 0.047, -9.48), v(1.98, 1.55, 1.529), 16, 173)
-    for i in 0..4u64 {
-        b.house(v(-3.951 + i.to_f32() * 1.872, 0.047, -9.497), v(1.842, 0.739 + 0.54 * chance(i, 10), 1.359), 33 + 3 * i)
+    launch_neighbours(mut b, mut g)?
+    for i in 0..2u64 {
+        b.house(v(0.097 + i.to_f32() * 1.817, 0.047, -9.497), v(1.772, 0.739 + 0.54 * chance(i, 10), 1.359), 33 + 3 * i)
     }
     for i in 0..12u64 { grove.person(mut b, v(-6.11 + 0.769 * i.to_f32(), 0.045, -5.193 + 0.157 * chance(i, 143)), 55 + i * 19) }
 }

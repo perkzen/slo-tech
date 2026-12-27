@@ -1,0 +1,105 @@
+/// Offices on the ridge, the startup terrace and a small tennis venue.
+/// Every plaque keeps the original sign's aspect ratio and ink colours.
+namespace bloodshot.slotech
+
+/// Memo AI's spiral-bound notes and Kismo's little observatory share a
+/// terrace immediately behind the planted roof that launches the bird.
+pub fn launch_neighbours(mut b: Batch, mut g: bloodshot.Geometry3D) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let study = Office { w: 2.761, d: 1.555, floors: 5, pane: 0x947b91, wall: 0xffe6e1, style: 2, plant: false }
+    let memo = b.studio(mut g, "memo", v(-5.39, 0.051, -9.557), study, Plaque { colour: 0xffdfe4, height: 0.984, margin: 0.103, lift: 0.164 })?
+    let note = bloodshot.Transform3D.at(memo.add(v(-0.334, 0.421, -0.079))).yaw(0.313).pitch(-0.373)
+    b.shape(0xff7590, note, slab(1.118, 0.80, 0.129, 0.046))
+    b.block(PAPER, bloodshot.Transform3D.compose(note, at(0.0, -0.005, 0.081)), v(1.029, 0.701, 0.064))
+    for j in 0..4u64 {
+        let x = -0.369 + 0.246 * j.to_f32()
+        b.shape(0x45174c, bloodshot.Transform3D.compose(note, at(x, 0.37, 0.057)).yaw(HALF_PI).pitch(HALF_PI), bloodshot.mesh_torus(0.093, 0.026, 16, 6))
+    }
+    for j in 0..3u64 {
+        let y = 0.153 - 0.148 * j.to_f32()
+        b.tube(0xa65269, note.point(v(-0.376, y, 0.12)), note.point(v(0.236 - 0.16 * j.to_f32(), y, 0.12)), 0.023)
+    }
+    let dome = b.studio(mut g, "kismo", v(-2.346, 0.051, -9.552), Office { floors: 6, wall: 0xc47648, pane: 0x5c3833, style: 3, ..study },
+        Plaque { colour: 0x24100c, height: 0.895, margin: 0.16, lift: 0.137 })?
+    let lens = bloodshot.Transform3D.at(dome.add(v(0.215, 0.048, -0.056)))
+    b.shape(0x742f19, lens, puck(0.529, 0.212, 0.028))
+    let round = bloodshot.Mesh3D.icosphere(1.0, 2u32).creased_normals(3.0)
+    b.shape(0xe3ae4b, bloodshot.Transform3D.at(lens.point(v(0.0, 0.222, 0.0))).scaled(0.486, 0.451, 0.486), round)
+    let sky = lens.point(v(0.487, 0.816, 0.222))
+    b.tube(0x42241b, lens.point(v(0.0, 0.253, 0.0)), sky, 0.119)
+    b.tube(GOLD, sky, lens.point(v(0.552, 0.888, 0.252)), 0.158)
+}
+
+/// The media and engineering offices line two sides of a pedestrian path.
+priv fn north_row(mut b: Batch, mut g: bloodshot.Geometry3D, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let xs = [-21.045f32, -17.448, -13.173, -9.799]
+    let heights = [6u64, 4, 5, 6]
+    for i in 0..4u64 {
+        let x = xs[i]
+        b.office(v(x, 0.045, -9.26), Office { w: 2.945, d: 2.112, floors: heights[i] + 1, style: (i * 3) % 5, pane: 0x6a8993 })
+        for j in 0..3u64 { grove.tree(mut b, v(x - 1.563, 0.049, -9.31 + 1.482 * j.to_f32()), 0.853, 23 * i + j) }
+    }
+    let lab = Office { w: 2.94, d: 2.279, floors: 4, wall: 0xe9e5d8, pane: 0x626e76, plant: false, style: 2 }
+    let chart = b.studio(mut g, "zebra", v(xs[0], 0.049, -6.548), lab, Plaque { height: 0.713 })?
+    let bars = [0.286f32, 0.527, 0.389, 0.783, 0.542, 0.91]
+    for i in 0..bars.len() {
+        let h = bars[i]
+        let tint = if i == 2 || i == 4 { 0xc86442u32 } else { 0x007233 }
+        let x = -0.871 + 0.349 * i.to_f32()
+        b.box(tint, chart.add(v(x, 0.5 * h, 0.008)), v(0.238, h, 0.177))
+        b.box(0x333738, chart.add(v(x, 0.48 * h, -0.211)), v(0.232, h * 0.96, 0.158))
+    }
+    let media = b.studio(mut g, "teads", v(xs[1], 0.049, -6.534), Office { floors: 6, wall: 0x363264, pane: 0x27254a, style: 1, ..lab },
+        Plaque { height: 0.94, colour: 0x071230, margin: 0.193 })?
+    let spectrum = [0xff6ca8u32, 0x6f2db7, 0x0e92ee, 0x00c8ff]
+    for i in 0..4u64 { b.box(spectrum[i], media.add(v(-1.023 + i.to_f32() * 0.682, 0.056, 0.272)), v(0.671, 0.07, 0.107)) }
+    b.plant_room(media.add(v(-0.744, 0.045, -0.428)), 0.943)
+    let east = Office { floors: 9, wall: 0xeee9df, pane: 0x5c7781, style: 4, ..lab }
+    let left = b.studio(mut g, "comtrade", v(xs[2], 0.049, -6.468), east, Plaque { height: 0.707, margin: 0.127, lift: 0.204 })?
+    let right = b.studio(mut g, "endava", v(xs[3], 0.049, -6.472), Office { floors: 6, wall: 0xc2bdb2, style: 3, ..east },
+        Plaque { colour: 0x192b37, height: 0.681, margin: 0.147 })?
+    b.plant_room(left.add(v(-0.713, 0.028, -0.415)), 0.882)
+    b.plant_room(right.add(v(0.71, 0.028, -0.424)), 0.776)
+    b.box(0x243849, v(-11.486, 0.91, -6.629), v(0.643, 0.322, 1.282))
+    b.box(0xff5640, v(-11.486, 1.09, -6.629), v(0.644, 0.046, 1.381))
+}
+
+priv fn court(mut b: Batch, mut g: bloodshot.Geometry3D, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let team = Office { w: 3.303, d: 2.394, floors: 3, style: 0, wall: PAPER, plant: false }
+    let roof = b.studio(mut g, "sportradar", v(-33.492, 0.045, 1.678), team, Plaque { height: 0.837, lift: -0.128 })?
+    tennis(mut b, roof, team.w, team.d)
+    b.office(v(-33.627, 0.045, -1.834), Office { w: 3.351, d: 3.256, floors: 5, style: 2, wall: PAPER })
+    b.office(v(-36.752, 0.045, 0.024), Office { w: 2.289, d: 6.46, floors: 4, pane: 0x6e8283 })
+    grove.patch(mut b, v(-31.941, 0.048, -0.58), v(0.381, 1.19, 3.85), 11, 77)
+    let screen = at(-25.68, 1.932, 0.472).yaw(0.118)
+    fascia(mut b, inlay(mut g, "better")?, 0xffffff, screen, 2.905, 1.005, 2.374)
+    let offset = at(-25.663, 2.406, -1.353).yaw(0.251)
+    b.board(0x1d4056, offset, 1.981, 0.709)
+    b.posts(at(-25.663, 2.025, -1.353).yaw(0.251), 1.734, 0.434)
+    let pulse = [-0.027f32, -0.027, 0.073, -0.035, -0.023, -0.089, 0.266, -0.206, 0.022, -0.029, 0.022, -0.014, -0.014]
+    for i in 1..pulse.len() {
+        let x = -0.892 + 0.147 * i.to_f32()
+        b.tube(0x6effce, offset.point(v(x - 0.147, pulse[i - 1], 0.061)), offset.point(v(x, pulse[i], 0.061)), 0.026)
+    }
+}
+
+pub fn skyline(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    north_row(mut b, mut g, grove)?
+    court(mut b, mut g, grove)?
+    let digital = at(-27.261, 1.71, 6.712).yaw(0.041)
+    fascia(mut b, inlay(mut g, "zerodays")?, 0x11151f, digital, 3.396, 1.134, 3.012)
+    let next = Office { w: 2.821, d: 1.483, floors: 4, style: 3, pane: 0x584d3e, wall: 0xead8b4, plant: false }
+    let cafe = b.studio(mut g, "kaldi", v(-21.013, 0.047, 14.049), next, Plaque { height: 1.018, lift: -0.113, margin: 0.146 })?
+    let cup = cafe.add(v(-0.265, 0.051, -0.002))
+    b.shape(0xfd4e1f, bloodshot.Transform3D.at(cup), puck(0.526, 0.064, 0.019))
+    b.shape(PAPER, bloodshot.Transform3D.at(cup.add(v(0.0, 0.064, 0.0))), tipped(0.297, 0.388, 0.566))
+    b.shape(0x593d14, bloodshot.Transform3D.at(cup.add(v(0.0, 0.631, 0.0))), puck(0.334, 0.009, 0.004))
+    b.shape(PAPER, bloodshot.Transform3D.at(cup.add(v(0.388, 0.356, 0.0))).pitch(HALF_PI), bloodshot.mesh_torus(0.155, 0.048, 20, 6))
+    let blue = b.studio(mut g, "3fs", v(-17.662, 0.046, 14.017), Office { floors: 3, style: 4, wall: 0x8097aa, pane: 0x436d88, ..next },
+        Plaque { colour: 0xa3c7ef, height: 0.966, margin: 0.819, lift: 0.02 })?
+    for i in 0..3u64 {
+        let cube = Batch {}
+        cube.shape(if i == 1 { 0x6d96c1u32 } else { 0xa3c7ef }, at(0.0, 0.238, 0.0).yaw(0.252), slab(0.448, 0.459, 0.448, 0.054))
+        let p = blue.add(v(-0.477 + 0.546 * i.to_f32(), 0.031, -0.024))
+        city.place(cube.bake(mut g), bloodshot.Transform3D.at(p), Motion { kind: .Spin, start: 0.077 + i.to_f32() * 0.128, a: i.to_f32() })
+    }
+}

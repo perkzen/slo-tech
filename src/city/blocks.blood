@@ -79,6 +79,9 @@ priv fn backdrop(mut b: Batch, grove: Grove, p: bloodshot.V3, w: f32, d: f32, se
 pub fn surroundings(mut b: Batch, grove: Grove, panorama: bool, city: City) {
     let xs = avenues()
     let zs = streets()
+    // Continue the district past the left edge of the wide opening shot.
+    b.pad(PAVING, v(-42.27, -0.078, 0.0), v(5.627, 0.122, 7.458), 0.205)
+    backdrop(mut b, grove, v(-42.27, 0.046, 0.0), 5.627, 7.458, 119)
     if city.poster { zs.push(34.53) }
     for i in 0..(xs.len() - 1) {
         let left = xs[i]
@@ -100,9 +103,9 @@ pub fn surroundings(mut b: Batch, grove: Grove, panorama: bool, city: City) {
                 let pos = if n % 2 == 0 { v(x + t * (w - 0.4), 0.05, front - 0.785) } else { v(left + 0.79, 0.05, z + t * (d - 0.4)) }
                 grove.person(mut b, pos, id + n)
             }
-            if j == 3 && i >= 2 && i <= 5 { continue }
-            if j == 3 && i == 1 { continue }
-            if j == 2 && i == 4 { continue }
+            // The offices, title square and castle own these lots.
+            if j == 3 && i <= 5 { continue }
+            if j == 2 && i >= 2 && i <= 4 { continue }
             if j == 5 && i == 3 {
                 let offset = 1.814f32
                 grove.patch(mut b, v(x, 0.045, z + offset), v(w - 0.65, 1.21 - offset * 0.159, d - 0.5 - offset * 2.0), 130, 58)
@@ -112,7 +115,7 @@ pub fn surroundings(mut b: Batch, grove: Grove, panorama: bool, city: City) {
                 for a in 0..5u64 {
                     let mid = x + w * (a.to_f32() - 2.0) * 0.182
                     let shift = if i == 4 { 1.48f32 } else { 0.0 }
-                    if !(city.poster && i == 4) {
+                    if i != 2 && !(city.poster && i == 4) {
                         b.house(v(mid, 0.046, back + 1.72 + shift), v(w * 0.18, 0.80 + 0.55 * chance(id, a), 1.46), id + 3 * a)
                     }
                     let low = if city.poster && i == 4 { 0.37f32 } else { 0.0 }

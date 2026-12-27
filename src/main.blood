@@ -1,9 +1,9 @@
 /// SLO TECH. A ten-second, single-take flight along a Slovenian riverfront.
 namespace bloodshot.slotech
 
-priv fn build_scene(panorama: bool, portrait: bool, poster: bool, soundtrack: bool) -> bloodshot.Scene<FilmWorld> needs { std.sys.Fs, bloodshot.Host } fails { bloodshot.Error } {
+priv fn build_scene(shot: Shot, soundtrack: bool) -> bloodshot.Scene<FilmWorld> needs { std.sys.Fs, bloodshot.Host } fails { bloodshot.Error } {
     let g = bloodshot.Geometry3D {}
-    let world = build_world(mut g, panorama, portrait, poster)?
+    let world = build_world(mut g, shot)?
     let name = "SLO TECH"
     let seq = bloodshot.Seq.new()
     let _ = seq.beat("Triple Bridge")
@@ -51,8 +51,10 @@ pub fn run(args: Vec<str>) -> u8 needs {
             name: "SOUNDTRACK", initial: false
             help: "Read a local stereo WAV from assets/audio/soundtrack.wav."
         })?
+        let shot = if portrait { Shot.Portrait } else if poster { Shot.Poster }
+            else if panorama { Shot.Panorama } else { Shot.Tracking }
         match params.finish()? {
-            .Some(opts) => bloodshot.run_scene_cli(build_scene(panorama, portrait, poster, soundtrack)?, opts)
+            .Some(opts) => bloodshot.run_scene_cli(build_scene(shot, soundtrack)?, opts)
             .None => 0u8
         }
     } catch {

@@ -1,24 +1,30 @@
 /// Scene assembly and shutter sampling. One unit spans about ten metres.
 namespace bloodshot.slotech
 
-pub struct FilmWorld { pub city: City, pub panel: bloodshot.MeshId, pub panorama: bool, pub portrait: bool }
+@derive(Copy)
+pub enum Shot { Tracking, Portrait, Poster, Panorama }
 
-pub fn build_world(mut g: bloodshot.Geometry3D, panorama: bool, portrait: bool, poster: bool) -> FilmWorld needs { std.sys.Fs, bloodshot.Host } fails { bloodshot.Error } {
+pub struct FilmWorld { pub city: City, pub panel: bloodshot.MeshId, pub shot: Shot }
+
+pub fn build_world(mut g: bloodshot.Geometry3D, shot: Shot) -> FilmWorld needs { std.sys.Fs, bloodshot.Host } fails { bloodshot.Error } {
+    let poster = shot is .Poster
     let city = City { poster }
     let b = Batch {}
     road_plan(mut b, poster)
     let grove = nursery()
     let marks = load_marks(mut g)?
-    surroundings(mut b, grove, panorama || poster, city)
+    surroundings(mut b, grove, shot is .Panorama || poster, city)
     riverfront(mut b, grove)
     riverside_studios(mut city, mut g, mut b, grove)?
+    skyline(mut city, mut g, mut b, grove)?
+    river_offices(mut city, mut g, mut b, grove)?
     dragons(mut city, mut g, mut b)?
     workshops(mut city, mut g, mut b, grove, marks)
     campus(mut city, mut g, mut b, grove, marks)
     river_clubs(mut city, mut g, mut b, grove, marks)?
     hillside(mut city, mut g, mut b, grove, marks)?
     aviary(mut city, mut g, mut b, grove)?
-    if !portrait && !poster { instant_print(mut city, mut g, marks.birdbuddy)? }
+    if shot is .Tracking || shot is .Panorama { instant_print(mut city, mut g, marks.birdbuddy)? }
     traffic(mut city, mut g, grove, marks.lpp)?
     city.park(b.town(mut g)?)
     old_works(mut city, mut g, grove)?
@@ -29,7 +35,7 @@ pub fn build_world(mut g: bloodshot.Geometry3D, panorama: bool, portrait: bool, 
             if p[j].mesh.index.to_u64() >= g.spans.len() / 4 { fail bloodshot.err(bloodshot.ErrorKind.Verify, "empty district mesh $i.$j") }
         }
     }
-    FilmWorld { city: move city, panel: g.add(bloodshot.Mesh3D.panel()), panorama, portrait }
+    FilmWorld { city: move city, panel: g.add(bloodshot.Mesh3D.panel()), shot }
 }
 
 /// The collector's print brings events from different parts of the shot
@@ -54,7 +60,7 @@ priv fn expose(r: FilmWorld, mut s: bloodshot.Scene3D, now: f32, shutter: f32) {
         firefly_limit: 6.0, filter_glossy: 1.4
     })
     s.directional(r.panel, v(0.51, -0.81, -0.75).unit(), 1.62, v(4.52, 4.02, 3.31))
-    if r.portrait { s.directional(r.panel, v(-0.99, -0.36, 0.19).unit(), 26.0, v(1.87, 1.77, 1.55)) }
+    if r.shot is .Portrait { s.directional(r.panel, v(-0.99, -0.36, 0.19).unit(), 26.0, v(1.87, 1.77, 1.55)) }
     for i in 0..r.city.blocks.len() {
         let block = r.city.blocks[i]
         let m = block.action

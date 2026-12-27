@@ -52,3 +52,9 @@ pub fn load_marks(mut g: bloodshot.Geometry3D) -> Marks needs { std.sys.Fs } fai
         lpp: inlay(mut g, "lpp")?
     }
 }
+
+/// Mount the relief just in front of the backing plate.
+pub fn fascia(mut b: Batch, logo: Kit, paint: u32, p: bloodshot.Transform3D, w: f32, h: f32, width: f32) {
+    b.board(paint, p, w, h)
+    b.logo(logo, bloodshot.Transform3D.compose(p, at(0.0, 0.0, 0.047)), width, 0.027)
+}

@@ -3,7 +3,7 @@ namespace bloodshot.slotech
 
 @derive(Copy)
 pub enum Action {
-    Still, Tower, Lift, Bounce, Pivot, Stack, Pop, Spin, Crane, Swing, Car, Boat, Flight, Bell, Rise, Exam, Minute, Parcel, Derrick, Flag, Rotor, Summit, Clap, Guard, Jaw, Beacon, Nameplate, Queue, Glint, Print, Medallion, Detour, Cycle
+    Still, Tower, Lift, Bounce, Pivot, Stack, Pop, Spin, Crane, Swing, Car, Boat, Flight, Bell, Rise, Exam, Minute, Parcel, Derrick, Flag, Rotor, Summit, Clap, Guard, Jaw, Beacon, Nameplate, Queue, Glint, Print, Medallion, Detour, Cycle, Cloud
 }
 
 @derive(Copy)
@@ -70,6 +70,7 @@ pub fn motion(m: Motion, t: f32) -> bloodshot.Transform3D {
             at(0.0, m.a * (show - 1.0 - leave), 0.0)
         }
         .Cycle => cyclist(m, t)
+        .Cloud => at(0.183 * std.f32.sin(2.06 * t), 0.075 * std.f32.sin(3.31 * t), 0.0).yaw(0.092 * std.f32.sin(2.81 * t))
         .Queue => {
             let roll = bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(t, 1.27, 1.977))
             let again = bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(t, 3.742, 4.183))

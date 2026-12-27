@@ -174,7 +174,7 @@ priv fn hold_up(mut city: City, mut g: bloodshot.Geometry3D, lpp: Kit) fails { b
     for sign in [-1.0f32, 1.0] {
         diversion.block(INK, at(0.924, 0.906 + 0.073 * sign, 0.102).rotated_about(v(0.0, 0.0, 1.0), -0.73 * sign), v(0.242, 0.083, 0.042))
     }
-    let road_sign = if city.poster { -2.283f32 } else { -3.944 }
+    let road_sign = -2.126f32
     city.place(diversion.bake(mut g), at(road_sign, 0.049, 11.344).yaw(0.204), Motion { kind: .Detour, start: 2.963, a: 1.36 })
 }
 

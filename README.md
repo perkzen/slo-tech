@@ -2,6 +2,8 @@
 
 A ten-second flight across a miniature Slovenian tech scene. A parakeet peels off a rooftop sign, crosses the river district and lands at a camera-equipped feeder. Seven buildings rise one letter at a time. Look inside the **O** for the island church.
 
+[![The SLO TECH skyline with the river, rooftop companies and red title towers](docs/city.webp)](docs/city.webp)
+
 The city, characters, light and camera motion are written in [Blood](https://github.com/anomalyco/blood) and rendered with [Bloodshot](https://github.com/anomalyco/bloodshot). The scene runs at 60 frames per second. Every frame can be rendered independently.
 
 ## Start here
@@ -26,7 +28,7 @@ Open `renders/frame-448.png`. On the first build, [the setup script](scripts/set
 | `make poster` | Render the full city at 5376 × 2688 |
 | `make portrait` | Photograph the bird from the feeder at frame 533 |
 
-The render is silent by default. To include a local soundtrack you have permission to use, save a ten-second, 48 kHz stereo PCM WAV at `assets/audio/soundtrack.wav`. The Makefile detects it at runtime. Audio and renders are ignored by Git.
+The render is silent by default. To include a local soundtrack you have permission to use, save a ten-second, 48 kHz stereo PCM WAV at `assets/audio/soundtrack.wav`. The Makefile detects it each time you render. Audio and renders are ignored by Git.
 
 ## Change the film
 
@@ -42,4 +44,4 @@ The render is silent by default. To include a local soundtrack you have permissi
 
 One model unit represents roughly ten metres. Positive Y points up. Each sign mesh has unit width and retains its own aspect ratio. The poster camera brings several moments together and moves the startup offices from the title plot to the south bank.
 
-This is an independent creative project. Company marks and artwork belong to their respective owners. Logo courtesy of Sunrise Robotics.
+See [artwork and credits](docs/artwork.md) for all 36 references, sources and colours. This is an independent creative project. Company marks and artwork belong to their respective owners. Logo courtesy of Sunrise Robotics.

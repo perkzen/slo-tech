@@ -6,7 +6,7 @@ pub const HOIST: u32 = 0xffb514
 
 /// Two triangulated side frames, braced lattice mast, winch, cab, counterweights
 /// and a red roof girder hanging from two legs of the sling.
-priv fn derrick(mut city: City, mut g: bloodshot.Geometry3D) {
+priv fn derrick(mut city: City, mut g: bloodshot.Geometry3D) needs { std.sys.Fs } fails { bloodshot.Error } {
     let b = Batch {}
     let h = 2.676f32
     let r = 0.121f32
@@ -45,7 +45,9 @@ priv fn derrick(mut city: City, mut g: bloodshot.Geometry3D) {
     b.box(INK, v(-2.132, h - 0.027, 0.0), v(0.218, 0.118, 0.21))
     b.box(HOIST, v(-2.132, h - 1.10, 0.0), v(0.125, 0.177, 0.109))
     b.box(ROOF, v(-2.132, h - 1.45, 0.0), v(1.134, 0.127, 0.23))
-    city.place(b.bake(mut g), at(4.706, 0.113, -1.097), Motion { kind: .Derrick, start: 6.232 })
+    fascia(mut b, inlay(mut g, "shovels")?, 0xfffcf0, at(-1.436, h + 0.114, 0.155), 2.819, 0.767, 2.528)
+    let site = if city.poster { at(12.279, 0.056, 10.826) } else { at(4.706, 0.113, -1.097) }
+    city.place(b.bake(mut g), site, Motion { kind: .Derrick, start: if city.poster { 15.0 } else { 6.232 } })
 }
 
 priv fn car_park(mut b: Batch, seed: u64) {
@@ -121,7 +123,15 @@ priv fn yard_stock(mut b: Batch, grove: Grove, seed: u64) {
 }
 
 pub fn old_works(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    derrick(mut city, mut g)?
     if city.poster {
+        let plot = Batch {}
+        yard_stock(mut plot, grove, 66)
+        city.place(plot.bake(mut g), at(11.546, 0.056, 10.776).scaled(1.762, 1.0, 0.584), Motion {})
+        let bay = Batch {}
+        car_park(mut bay, 78)
+        charge_station(mut bay, mut g)?
+        city.place(bay.bake(mut g), at(5.124, 0.055, 10.911).scaled(1.0, 1.0, 0.641), Motion {})
         let occupants = [0u64, 1, 5, 6]
         for j in 0..4u64 {
             let frame = at(-5.403 + 3.2 * j.to_f32(), 0.046, 15.011)
@@ -139,10 +149,12 @@ pub fn old_works(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove) need
             residency(mut city, mut g, grove, i, center, start)?
             continue
         }
-        if i == 7 { car_park(mut b, i + 71) }
+        if i == 7 {
+            car_park(mut b, i + 71)
+            charge_station(mut b, mut g)?
+        }
         else if i == 4 { hayrack(mut b, grove) }
         else { yard_stock(mut b, grove, i * 3 + 157) }
         city.place(b.town(mut g)?, center, Motion { kind: .Parcel, start, a: 1.91 })
     }
-    derrick(mut city, mut g)
 }
