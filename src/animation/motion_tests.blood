@@ -1,0 +1,54 @@
+/// Pose invariants for the single moving shot. These run without a renderer.
+namespace bloodshot.slotech
+
+test "slotech: the original logo pieces align on the sign and on the perch" {
+    for t in [0.0f32, 4.65, 8.82, 9.99] {
+        let head = bird_pose(t, .Head)
+        for part in [BirdPart.Breast, BirdPart.Coverts] {
+            let ink = bird_pose(t, part)
+            assert ink.origin.distance(head.origin) < 0.00001
+            assert ink.x.distance(head.x) < 0.00001
+            assert ink.y.distance(head.y) < 0.00001
+            assert !folded(part, t, 0.0)
+        }
+        assert folded(.Torso, t, 0.0)
+    }
+}
+
+test "slotech: both feather fans stay attached at the wrist throughout flight" {
+    for frame in 0..600u64 {
+        let t = frame.to_f32() / 60.0
+        if folded(.Torso, t, 0.0) { continue }
+        for side in [-1.0f32, 1.0] {
+            let wing = bird_pose(t, if side > 0.0 { .NearWing } else { .FarWing })
+            let tips = bird_pose(t, if side > 0.0 { .NearTips } else { .FarTips })
+            let wrist = wing.point(v(-0.062, 0.0, 0.405 * side))
+            assert tips.origin.distance(wrist) < 0.00001
+        }
+    }
+}
+
+test "slotech: the bird takes one continuous path to the nest" {
+    let start = bird_pose(0.0, .Head).origin
+    let finish = bird_pose(TOUCHDOWN.to_f32(), .Head).origin
+    assert start.x < -5.0 && finish.x > 9.0
+    assert finish.distance(bird_pose(9.98, .Head).origin) < 0.001
+    for frame in 1..600u64 {
+        let before = bird_pose((frame - 1).to_f32() / 60.0, .Head).origin
+        let now = bird_pose(frame.to_f32() / 60.0, .Head).origin
+        assert before.distance(now) < 0.30
+    }
+}
+
+test "slotech: a shutter that spans takeoff or the camera flash catches the event" {
+    let part = Motion { kind: .Flight { part: .Torso } }
+    let half = 1.0f32 / 120.0
+    assert !part.visible(TAKEOFF - 2.0 * half, half)
+    assert part.visible(TAKEOFF - 0.5 * half, half)
+    assert part.visible(FOLD, half)
+    assert !part.visible(FOLD + half, half)
+    let flash = Motion { kind: .Glint, start: 8.777 }
+    assert !flash.visible(flash.start - 2.0 * half, half)
+    assert flash.visible(flash.start - 0.5 * half, half)
+    assert !flash.visible(flash.start + 0.2, half)
+}

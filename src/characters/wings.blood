@@ -19,7 +19,7 @@ priv fn pivot(p: bloodshot.V3, angle: f32, sx: f32, sy: f32, offset: bloodshot.V
 }
 
 priv fn stroke(t: f32) -> f32 {
-    let a = (t - 4.754) * 28.19
+    let a = wing_phase(t)
     std.f32.sin(a) + 0.117 * std.f32.sin(a + a)
 }
 

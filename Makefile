@@ -1,5 +1,5 @@
 # All paths below are relative to the project root.
-.PHONY: setup build verify preview render poster still portrait
+.PHONY: setup build verify test preview render poster still portrait
 .DEFAULT_GOAL := build
 
 SOURCES := $(wildcard src/*.blood src/*/*.blood)
@@ -21,6 +21,9 @@ $(FILM): .build/ready scripts/build $(SOURCES) src $(wildcard src/*/)
 
 verify: build
 	$(RUN) --lint
+
+test: build
+	./.build/bloodshot/scripts/bloodshot test --only /slotech/ --engine vm
 
 renders:
 	mkdir -p renders

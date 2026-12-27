@@ -46,6 +46,23 @@ pub struct Motion {
     pub start: f32 = 0.0
 }
 
+priv const FLASH_DURATION: f32 = 0.172
+priv const EXAM_RISE: f32 = 1.48
+
+/// Keep a part if it is visible at any point while the shutter is open.
+pub fn Motion.visible(m: Motion, t: f32, shutter: f32) -> bool {
+    let end = t + shutter
+    match m.kind {
+        .Glint => end >= m.start && t <= m.start + FLASH_DURATION
+        .Beacon { .. } => end >= m.start && t <= 3.89
+        .Print | .Rise { .. } | .Pivot { .. } => end >= m.start
+        .Flight { part } => !folded(part, t, shutter)
+        .Exam => end >= EXAM_RISE
+        .Parcel { .. } | .Derrick | .Clap { .. } | .Summit { .. } => t <= m.start + 0.38
+        _ => true
+    }
+}
+
 pub struct Block {
     pub model: Kit
     pub frame: bloodshot.Transform3D
@@ -84,7 +101,7 @@ pub fn motion(m: Motion, t: f32) -> bloodshot.Transform3D {
             at(0.0, 0.065 * std.f32.sin(6.649 * dt), 0.0).scaled(q, q, q)
         }
         .Glint => {
-            let u = narrow(dt, 0.0, 0.172)
+            let u = narrow(dt, 0.0, FLASH_DURATION)
             let s = std.f32.max(0.004, std.f32.sin(u * 3.141593))
             o.rotated_about(v(0.0, 0.0, 1.0), 0.096 + u * 0.38).scaled(s, s, s)
         }
@@ -152,7 +169,7 @@ pub fn motion(m: Motion, t: f32) -> bloodshot.Transform3D {
             o.scaled(u, u, u)
         }
         .Spin { phase } => o.yaw(0.28 * std.f32.sin(t * 3.2 + phase) + 6.2831853 * bloodshot.ease_at(bloodshot.Ease.QuintOut, narrow(dt, 0.0, 1.04)))
-        .Exam => at(0.0, 3.28 * (elastic(t, 1.48, 0.52) - 1.0), 0.0).yaw(3.14159265 * elastic(t, m.start, 0.43))
+        .Exam => at(0.0, 3.28 * (elastic(t, EXAM_RISE, 0.52) - 1.0), 0.0).yaw(3.14159265 * elastic(t, m.start, 0.43))
         .Minute { height } => at(0.0, height * (elastic(t, m.start, 0.52) - 1.0), 0.0).rotated_about(v(0.0, 0.0, 1.0), -6.2831853 * elastic(t, m.start + 0.205, 0.94))
         .Crane { angle, frequency, phase } => o.yaw(angle * std.f32.sin(t * frequency + phase))
         .Swing { angle, frequency, phase } => o.rotated_about(v(0.0, 0.0, 1.0), angle * std.f32.sin(t * frequency + phase))

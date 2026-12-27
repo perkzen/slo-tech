@@ -5,6 +5,7 @@ priv fn build_scene(shot: Shot, soundtrack: bool) -> bloodshot.Scene<FilmWorld> 
     let g = bloodshot.Geometry3D {}
     let world = build_world(mut g, shot)?
     let name = "SLO TECH"
+    let duration = bloodshot.sec(10.0)
     let seq = bloodshot.Seq.new()
     let _ = seq.beat("Triple Bridge")
     seq.seek(bloodshot.sec(2.0))
@@ -15,13 +16,13 @@ priv fn build_scene(shot: Shot, soundtrack: bool) -> bloodshot.Scene<FilmWorld> 
     let _ = seq.beat("Build")
     seq.seek(bloodshot.sec(7.74))
     let _ = seq.beat("TECH")
-    seq.seek(bloodshot.sec(8.635))
+    seq.seek(bloodshot.sec(TOUCHDOWN))
     let _ = seq.beat(name)
-    seq.seek(bloodshot.sec(10.0))
+    seq.seek(duration)
     let audio: Vec<bloodshot.AudioClip> = []
     if soundtrack { audio.push(bloodshot.AudioClip.single("assets/audio/soundtrack.wav")) }
     bloodshot.Scene<FilmWorld> {
-        title: name, duration_ns: bloodshot.sec(10.0), rig: move world, geometry: move g
+        title: name, duration_ns: duration, rig: move world, geometry: move g
         spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?
         audio: move audio
     }
