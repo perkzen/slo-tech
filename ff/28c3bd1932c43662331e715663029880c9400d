@@ -1,0 +1,35 @@
+src/animation/motion_tests.blood
+  s_d5a6cf6a2c31ae::t_7ef7e37c298021 1-54
+src/scene.blood
+  s_d5a6cf6a2c31ae::t_9c7d6bc60798f1 68
+README.md
+  s_d5a6cf6a2c31ae::t_df8a06798b02db 24,48-52
+  s_d5a6cf6a2c31ae::t_8ad683293acb59 53
+Makefile
+  s_d5a6cf6a2c31ae::t_17fef1878775c6 2,25-26
+  s_d5a6cf6a2c31ae::t_8f2224523d6e4d 27
+src/animation/motion.blood
+  s_d5a6cf6a2c31ae::t_6a0d393599dce5 49-65,104,172
+src/characters/parakeet.blood
+  s_d5a6cf6a2c31ae::t_6438f76bffc505 5-10,26,34,37
+src/characters/wings.blood
+  s_d5a6cf6a2c31ae::t_b593f32b51d764 22
+src/main.blood
+  s_d5a6cf6a2c31ae::t_9cd0adc0dd6010 8,19,21,25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ff28c3bd1932c43662331e715663029880c9400d",
+  "prompts": {},
+  "sessions": {
+    "s_d5a6cf6a2c31ae": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2b7e6-2cf5-7390-8150-f66f18407dc9",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "perkzen <73199603+perkzen@users.noreply.github.com>"
+    }
+  }
+}
