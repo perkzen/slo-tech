@@ -99,6 +99,37 @@ pub fn lettering(word: [Glyph], size: f32, depth: f32) -> bloodshot.Mesh3D {
     m
 }
 
+priv fn shifted(ring: [i32], dx: i32) -> Vec<i32> {
+    let out: Vec<i32> = []
+    for i in 0..ring.len { out.push(if i % 2 == 0 { ring[i] + dx } else { ring[i] }) }
+    out
+}
+
+/// Width of a line of text whose capitals are one unit tall.
+pub fn text_width(line: str) -> f32 {
+    let width = 0i32
+    for c in line.chars() { width += letter(c).advance }
+    width.to_f32() * 0.001
+}
+
+/// Set a line of text for `Batch.word`, centred on x and standing on y = 0.
+pub fn text(line: str) -> Vec<Glyph> {
+    let width = 0i32
+    for c in line.chars() { width += letter(c).advance }
+    let out: Vec<Glyph> = []
+    let pen = -width / 2
+    for c in line.chars() {
+        let l = letter(c)
+        for i in 0..l.parts.len() {
+            let holes: Vec<Vec<i32>> = []
+            for j in 0..l.parts[i].holes.len() { holes.push(shifted(l.parts[i].holes[j], pen)) }
+            out.push(Glyph { outer: shifted(l.parts[i].outer, pen), holes: move holes })
+        }
+        pen += l.advance
+    }
+    out
+}
+
 /// A gable prism: ridge along z, eaves at y = 0.
 pub fn gable(width: f32, rise: f32, depth: f32) -> bloodshot.Mesh3D {
     let o = bloodshot.ExtrudeOptions { depth, bevel: 0.02, bevel_segments: 2u32 }

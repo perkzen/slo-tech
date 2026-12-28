@@ -74,6 +74,12 @@ pub fn Batch.shape(mut b: Batch, c: u32, pose: bloodshot.Transform3D, mesh: bloo
     b.meshes[i].push_mesh(mesh, pose)
 }
 
+/// Copy another batch into this one under `frame`, colour by colour.
+pub fn Batch.settle(mut b: Batch, other: Batch, frame: bloodshot.Transform3D) {
+    for i in 0..other.meshes.len() { b.shape(other.swatches[i], frame, other.meshes[i]) }
+    b.fittings.take(other.fittings, frame)
+}
+
 pub fn Batch.tube(mut b: Batch, c: u32, a: bloodshot.V3, p: bloodshot.V3, r: f32) {
     let i = b.slot(c)
     b.meshes[i].push_tube(a, p, bloodshot.TubeOptions { r0: r, r1: r, segments: 8 })

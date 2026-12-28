@@ -1,160 +1,280 @@
-/// The old works and the building site share the future title district.
-/// Each parcel gets a short turn in the foreground before its floors arrive.
+/// The site under the title. A park becomes a dig on the big accent, two cranes
+/// and four diggers work through the middle of the shot, and the paving returns
+/// with the last drum fill.
 namespace bloodshot.slotech
 
 pub const HOIST: u32 = 0xffb514
+pub const VEST: u32 = 0xff6a14
+priv const SOIL: u32 = 0x4a423e
 
-/// Two triangulated side frames, braced lattice mast, winch, cab, counterweights
-/// and a red roof girder hanging from two legs of the sling.
-priv fn derrick(mut city: City, mut g: bloodshot.Geometry3D) needs { std.sys.Fs } fails { bloodshot.Error } {
-    let b = Batch {}
-    let h = 2.676f32
-    let r = 0.121f32
-    let y = h + 0.17
-    for s in [-1.0f32, 1.0] {
-        for t in [-1.0f32, 1.0] {
-            b.tube(HOIST, v(s * r, 0.0, t * r), v(s * r, h, t * r), 0.027)
-        }
-        for i in 0..10u64 {
-            let a = h * i.to_f32() * 0.10
-            let d = if i % 2 == 0 { r } else { -r }
-            b.tube(HOIST, v(d, a, r * s), v(-d, a + h * 0.10, r * s), 0.016)
-            b.tube(HOIST, v(r * s, a, d), v(r * s, a + h * 0.10, -d), 0.016)
-        }
-        b.box(HOIST, v(-0.967, h, 0.107 * s), v(3.92, 0.056, 0.039))
-        b.tube(INK, v(-0.076, y + 0.504, 0.053 * s), v(-2.358, y, 0.076 * s), 0.011)
-        b.tube(INK, v(0.0, y + 0.504, 0.053 * s), v(0.871, y, 0.076 * s), 0.011)
-        b.tube(HOIST, v(0.15 * s, h, 0.0), v(-0.061, y + 0.508, 0.0), 0.028)
-        for i in 0..18u64 {
-            let x = -2.913 + 0.216 * i.to_f32()
-            let yi = if i % 2 == 0 { h } else { y }
-            b.tube(HOIST, v(x, yi, s * 0.10), v(x + 0.216, h + y - yi, s * 0.10), 0.014)
-        }
-        let winch = -2.132f32
-        let a = v(winch, h - 1.112, 0.0)
-        b.tube(INK, v(winch + 0.064 * s, h, 0.0), a, 0.012)
-        b.tube(INK, a, v(winch + 0.435 * s, h - 1.389, 0.0), 0.013)
-    }
-    b.box(HOIST, v(-0.967, y, 0.0), v(3.92, 0.041, 0.225))
-    b.box(0xd8422a, v(-0.053, y + 0.553, 0.0), v(0.08, 0.083, 0.08))
-    b.box(HOIST, v(-0.066, h - 0.15, 0.157), v(0.426, 0.311, 0.219))
-    b.box(DARK_GLASS, v(-0.084, h - 0.121, 0.174), v(0.398, 0.172, 0.216))
-    for j in 0..4u64 {
-        b.box(0x747f88, v(0.604 + 0.10 * j.to_f32(), h - 0.061, 0.0), v(0.089, 0.321, 0.288))
-    }
-    b.box(INK, v(-2.132, h - 0.027, 0.0), v(0.218, 0.118, 0.21))
-    b.box(HOIST, v(-2.132, h - 1.10, 0.0), v(0.125, 0.177, 0.109))
-    b.box(ROOF, v(-2.132, h - 1.45, 0.0), v(1.134, 0.127, 0.23))
-    fascia(mut b, inlay(mut g, "shovels")?, 0xfffcf0, at(-1.436, h + 0.114, 0.155), 2.819, 0.767, 2.528)
-    let site = if city.poster { at(12.279, 0.056, 10.826) } else { at(4.706, 0.113, -1.097) }
-    city.place(b.bake(mut g), site, Motion { kind: .Derrick, start: if city.poster { 15.0 } else { 6.232 } })
-}
+/// The first strong accent after the opening bars. The dig starts here.
+pub const GROUNDBREAK: f32 = 3.631
+/// Cranes, fences and crew leave while the last four letters lock.
+pub const HANDOVER: f32 = 8.02
 
-priv fn car_park(mut b: Batch, seed: u64) {
-    b.pad(0x606267, v(0.0, 0.012, 0.0), v(2.78, 0.017, 2.58), 0.13)
-    let enamel = [0x568b8au32, 0xc54334, 0x5d75ae, 0xa2c63d, 0xeecf40, 0xf3eddd, 0x252b37]
+/// The square's permanent ground: kerb, lawn border, bare earth and chalk lines.
+pub fn site_ground(mut b: Batch, grove: Grove) {
+    b.pad(0xe5e2d9, v(0.0, 0.041, 0.0), v(13.62, 0.015, 7.16), 0.46)
+    b.pad(0x719f42, v(0.0, 0.055, 0.0), v(13.26, 0.009, 6.80), 0.42)
+    b.pad(SOIL, v(0.0, 0.0555, 0.0), v(12.33, 0.011, 6.05), 0.12)
+    chalk(mut b)
+    for i in 0..34u64 {
+        let x = 11.6 * (chance(i, 71) - 0.5)
+        let z = 5.6 * (chance(i, 72) - 0.5)
+        b.block(if i % 3 == 0 { 0x5d524b } else { 0x3f3835 }, at(x, 0.0675, z).yaw(3.1 * chance(i, 73)), v(0.5 + 0.7 * chance(i, 74), 0.004, 0.05 + 0.05 * chance(i, 75)))
+    }
     for i in 0..2u64 {
-        let z = -0.835 + i.to_f32() * 1.67
-        for j in 0..8u64 {
-            let x = -1.20 + j.to_f32() * 0.344
-            b.box(PAPER, v(x, 0.030, z), v(0.014, 0.005, 0.618))
-            if j == 7 || chance(j * 3, seed + i) < 0.34 { continue }
-            let c = enamel[(i * 4 + seed + j) % 7]
-            b.box(INK, v(x + 0.166, 0.076, z), v(0.187, 0.077, 0.39))
-            b.box(c, v(x + 0.166, 0.119, z), v(0.214, 0.103, 0.496))
-            b.box(DARK_GLASS, v(x + 0.166, 0.18, z), v(0.202, 0.10, 0.31))
-            b.box(c, v(x + 0.166, 0.233, z), v(0.20, 0.022, 0.27))
-        }
+        let side = 2.0 * i.to_f32() - 1.0
+        // The bus stop takes the place of the last lamp in the east.
+        for j in 0..(4 - i) { b.lamp(side * 6.88, -2.85 + 1.84 * j.to_f32(), side * HALF_PI) }
+        for j in 0..3u64 { grove.tree(mut b, v(side * 6.42, 0.06, -2.95 + 0.62 * j.to_f32()), 0.55 + 0.17 * chance(i * 7 + j, 206), i * 11 + j * 5 + 1) }
     }
-    b.tube(METAL, v(-1.14, 0.0, 0.12), v(-1.14, 0.66, 0.12), 0.022)
-    b.board(0x2066a1, at(-1.14, 0.705, 0.12), 0.38, 0.396)
-    b.word(PAPER, at(-1.14, 0.582, 0.169), sign_parking(), 0.247)
-}
-
-/// A wood-framed hayrack between the allotments and the road.
-priv fn hayrack(mut b: Batch, grove: Grove) {
-    b.pad(0x8fad45, v(0.0, 0.012, 0.0), v(2.913, 0.033, 2.655), 0.11)
-    let timber = 0x764725u32
-    for j in 0..4u64 {
-        let x = -1.173 + 0.608 * j.to_f32()
-        for z in [0.127f32, 0.74] {
-            b.box(timber, v(x, 0.45, z), v(0.06, 0.89, 0.06))
-            if j < 3 { b.tube(timber, v(x, 0.22, z), v(x + 0.608, 0.842, z), 0.024) }
-        }
-        b.box(timber, v(x, 0.884, 0.44), v(0.06, 0.088, 0.85))
-    }
-    for k in 0..6u64 {
-        b.box(0xb67841, v(-0.263, 0.256 + 0.096 * k.to_f32(), 0.773), v(1.954, 0.035, 0.041))
-    }
-    b.shape(0x98432b, at(-0.26, 0.904, 0.434).yaw(HALF_PI), gable(1.04, 0.337, 2.19))
-    b.box(0xb86c43, v(-0.261, 1.236, 0.434), v(2.211, 0.042, 0.046))
-    for j in 0..5u64 {
-        b.box(0xe4b34a, v(-1.00 + 0.366 * j.to_f32(), 0.278 + 0.109 * chance(j, 10), 0.44), v(0.36, 0.44, 0.455))
-    }
-    for j in 0..3u64 {
-        b.box(0x709a3c, v(0.0, 0.063, -1.09 + 0.276 * j.to_f32()), v(2.298, 0.035, 0.188))
-    }
-    grove.tree(mut b, v(1.037, 0.041, 0.42), 1.14, 31)
-    grove.tree(mut b, v(0.965, 0.041, -0.826), 0.823, 18)
-}
-
-priv fn yard_stock(mut b: Batch, grove: Grove, seed: u64) {
-    b.pad(0xdac6a0, v(0.0, 0.011, 0.0), v(2.907, 0.029, 2.66), 0.08)
-    for k in 0..4u64 {
-        let x = -1.058 + k.to_f32() * 0.69
-        for j in 0..3u64 {
-            let z = 0.312 + 0.297 * j.to_f32()
-            b.box(if k == 1 { 0xb14b38 } else { 0x979994 }, v(x, 0.137, z), v(0.546, 0.17, 0.255))
-            for s in [-0.153f32, 0.153] {
-                b.box(0x6d6055, v(x + s, 0.225, z), v(0.019, 0.011, 0.255))
-            }
-        }
-        b.box(INK, v(x, 0.174, 1.191), v(0.046, 0.295, 0.073))
-    }
-    b.box(0xfb7227, v(0.0, 0.26, 1.19), v(2.75, 0.123, 0.061))
-    for i in 0..10u64 {
-        b.block(PAPER, at(-1.217 + i.to_f32() * 0.27, 0.26, 1.226).rotated_about(v(0.0, 0.0, 1.0), -0.404), v(0.089, 0.12, 0.012))
-    }
-    for j in 0..9u64 {
-        let p = v(-1.147 + 0.277 * j.to_f32(), 0.046, -0.953 + chance(seed, j) * 0.806)
-        grove.person(mut b, p, j + seed)
-        b.shape(HOIST, bloodshot.Transform3D.at(p.add(v(0.0, 0.189, 0.0))).scaled(0.036, 0.027, 0.039), grove.crown)
+    for i in 0..9u64 {
+        if i == 4 { continue }
+        grove.tree(mut b, v(-5.6 + 1.4 * i.to_f32(), 0.06, -3.24), 0.42 + 0.25 * chance(i, 22), i + 12)
     }
 }
 
-pub fn old_works(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
-    derrick(mut city, mut g)?
-    if city.poster {
-        let plot = Batch {}
-        yard_stock(mut plot, grove, 66)
-        city.place(plot.bake(mut g), at(11.546, 0.056, 10.776).scaled(1.762, 1.0, 0.584), Motion {})
-        let bay = Batch {}
-        car_park(mut bay, 78)
-        charge_station(mut bay, mut g)?
-        city.place(bay.bake(mut g), at(5.124, 0.055, 10.911).scaled(1.0, 1.0, 0.641), Motion {})
-        let occupants = [0u64, 1, 5, 6]
-        for j in 0..4u64 {
-            let frame = at(-5.403 + 3.2 * j.to_f32(), 0.046, 15.011)
-            residency(mut city, mut g, grove, occupants[j], frame, 12.0)?
-        }
-        return
-    }
+/// A worker in a vest and helmet. `pose` puts the boots on the ground.
+pub fn builder(mut b: Batch, grove: Grove, pose: bloodshot.Transform3D, seed: u64) {
+    grove.figure(mut b, pose.yaw(6.28 * chance(seed, 41)).scaled(1.25, 1.25, 1.25), VEST, if seed % 4 == 0 { PAPER } else { HOIST })
+}
+
+/// The lawn, café umbrellas and paths around the relief map.
+priv fn park(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove) {
+    let w = 12.33f32 / 8.0
+    let d = 6.05f32 / 4.0
+    let shades = [0xe8372cu32, 0xffc629, 0x2f6fd0, 0x2f9e4f]
     for i in 0..8u64 {
-        let b = Batch {}
-        let front = i >= 4
-        let col = i % 4
-        let center = at(-4.50 + col.to_f32() * 3.0, 0.079, if front { 1.409 } else { -1.409 })
-        let start = if front { 7.16 + col.to_f32() * 0.179 } else { 5.71 + col.to_f32() * 0.181 }
-        if i == 0 || i == 1 || i == 5 || i == 6 {
-            residency(mut city, mut g, grove, i, center, start)?
-            continue
+        for j in 0..4u64 {
+            let b = Batch {}
+            // The ground opens at the first machine and runs east, just ahead of the map.
+            let x = (i.to_f32() - 3.5) * w
+            let z = (j.to_f32() - 1.5) * d
+            b.box(if (i + j) % 2 == 0 { 0x86b84c } else { 0x7bae45 }, v(0.0, 0.0, 0.0), v(w + 0.002, 0.052, d + 0.002))
+            if i == 0 || i == 7 {
+                let k = i / 7 * 2 + j
+                // The south-western corner of the map has a sea. Leave room for it.
+                let shift = if i == 0 && j == 3 { 0.50f32 } else { 0.05 }
+                b.tube(PAPER, v(0.02, 0.02, shift), v(0.02, 0.46, shift), 0.014)
+                b.shape(shades[k % 4], at(0.02, 0.40, shift), tipped(0.33, 0.02, 0.15))
+                b.shape(0xf4efe2, at(0.02, 0.15, shift), puck(0.15, 0.022, 0.008))
+                for n in 0..3u64 {
+                    let a = 2.1 * n.to_f32() + 0.7 * k.to_f32()
+                    grove.person(mut b, v(0.02 + 0.27 * std.f32.cos(a), 0.02, shift + 0.27 * std.f32.sin(a)), k * 13 + n)
+                }
+            } else if j == 3 && i % 2 == 1 {
+                for n in 0..7u64 { b.shape(shades[(n + i) % 4], at((n.to_f32() - 3.0) * 0.16, 0.05, 0.5).scaled(0.05, 0.06, 0.05), grove.shrub) }
+            }
+            city.place(b.bake(mut g), at(x, 0.083, z), Motion { kind: .Sod { depth: 0.86 }, start: GROUNDBREAK - 0.03 + 0.030 * (x + 5.4) + 0.018 * std.f32.abs(z) })
         }
-        if i == 7 {
-            car_park(mut b, i + 71)
-            charge_station(mut b, mut g)?
-        }
-        else if i == 4 { hayrack(mut b, grove) }
-        else { yard_stock(mut b, grove, i * 3 + 157) }
-        city.place(b.town(mut g)?, center, Motion { kind: .Parcel { depth: 1.91 }, start })
     }
+    // Low clouds of dust where the ground breaks.
+    let soft = bloodshot.Mesh3D.icosphere(1.0, 2u32).creased_normals(3.0)
+    for i in 0..16u64 {
+        let puff = Batch {}
+        let size = 0.75 + 0.5 * chance(i, 5)
+        for k in 0..6u64 {
+            let a = 1.0472 * k.to_f32() + 6.28 * chance(i, 6)
+            let r = size * (0.075 + 0.055 * chance(i * 6 + k, 7))
+            let reach = if k == 0 { 0.0f32 } else { 0.15 * size }
+            puff.shape(if (i + k) % 2 == 0 { 0xe6d9c4 } else { 0xd3c2a8 }, at(reach * std.f32.cos(a), 0.5 * r, reach * std.f32.sin(a)).scaled(1.2 * r, r, 1.2 * r), soft)
+        }
+        let x = -5.2 + 10.4 * chance(i, 8)
+        city.place(puff.bake(mut g), at(x, 0.09, -2.4 + 4.9 * chance(i, 9)), Motion { kind: .Puff { rise: 0.30 }, start: GROUNDBREAK + 0.02 + 0.040 * (x + 5.4) })
+    }
+}
+
+/// New paving slides in below the towers as the drums run out.
+priv fn handover(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove) {
+    let w = 12.33f32 / 12.0
+    for i in 0..12u64 {
+        let b = Batch {}
+        for j in 0..6u64 { b.box(if (i + j) % 2 == 0 { 0xe7e4db } else { 0xdedacf }, v(0.0, 0.0, (j.to_f32() - 2.5) * 1.008), v(w - 0.02, 0.03, 0.99)) }
+        city.place(b.bake(mut g), at((i.to_f32() - 5.5) * w, 0.058, 0.0), Motion { kind: .Rise { height: 0.075 }, start: 7.93 + 0.052 * i.to_f32() })
+    }
+    let spots = [-5.6f32, -3.6, -1.75]
+    for i in 0..spots.len {
+        let b = Batch {}
+        grove.tree(mut b, v(0.0, 0.0, 0.0), 0.55 + 0.2 * chance(i, 22), i * 5 + 17)
+        b.box(0x3e722d, v(0.62, 0.07, 0.04), v(0.72, 0.15, 0.17))
+        city.place(b.bake(mut g), at(spots[i], 0.06, 3.23), Motion { kind: .Pop, start: 8.23 + 0.09 * i.to_f32() })
+    }
+}
+
+priv fn lattice(mut b: Batch, r: f32, h: f32) {
+    let n = std.f32.round(h / 0.27).to_u64()
+    let step = h / n.to_f32()
+    for s in [-1.0f32, 1.0] {
+        for t in [-1.0f32, 1.0] { b.tube(HOIST, v(s * r, 0.0, t * r), v(s * r, h, t * r), 0.025) }
+        for i in 0..n {
+            let a = step * i.to_f32()
+            let d = if i % 2 == 0 { r } else { -r }
+            b.tube(HOIST, v(d, a, r * s), v(-d, a + step, r * s), 0.015)
+            b.tube(HOIST, v(r * s, a, d), v(r * s, a + step, -d), 0.015)
+        }
+    }
+}
+
+/// Everything above the slewing ring. The jib points toward -x at rest.
+priv fn jib(reach: f32) -> Batch {
+    let b = Batch {}
+    let back = 1.12f32
+    let y = 0.17f32
+    let mid = 0.5 * (back - reach)
+    for s in [-1.0f32, 1.0] {
+        b.box(HOIST, v(mid, 0.0, 0.107 * s), v(reach + back, 0.056, 0.039))
+        b.tube(INK, v(-0.076, y + 0.504, 0.053 * s), v(-0.61 * reach, y, 0.076 * s), 0.011)
+        b.tube(INK, v(0.0, y + 0.504, 0.053 * s), v(0.93, y, 0.076 * s), 0.011)
+        b.tube(HOIST, v(0.15 * s, 0.0, 0.0), v(-0.061, y + 0.508, 0.0), 0.028)
+        let n = std.f32.floor((reach + back) / 0.216).to_u64()
+        for i in 0..n {
+            let x = -reach + 0.216 * i.to_f32()
+            let yi = if i % 2 == 0 { 0.0f32 } else { y }
+            b.tube(HOIST, v(x, yi, s * 0.10), v(x + 0.216, y - yi, s * 0.10), 0.014)
+        }
+    }
+    b.box(HOIST, v(mid, y, 0.0), v(reach + back, 0.041, 0.225))
+    b.box(0xd8422a, v(-0.053, y + 0.553, 0.0), v(0.08, 0.083, 0.08))
+    b.box(HOIST, v(-0.066, -0.15, 0.157), v(0.426, 0.311, 0.219))
+    b.box(DARK_GLASS, v(-0.084, -0.121, 0.174), v(0.398, 0.172, 0.216))
+    for j in 0..4u64 { b.box(0x747f88, v(0.654 + 0.10 * j.to_f32(), -0.061, 0.0), v(0.089, 0.321, 0.288)) }
+    b
+}
+
+/// Lunch is at eleven. Nobody lowers the beam until the bread is finished.
+priv fn lunch_beam(mut b: Batch, grove: Grove, x: f32, drop: f32) {
+    b.box(INK, v(x, -0.027, 0.0), v(0.218, 0.118, 0.21))
+    let y = -drop
+    for s in [-1.0f32, 1.0] {
+        b.tube(INK, v(x + 0.05 * s, 0.0, 0.0), v(x, y + 0.62, 0.0), 0.011)
+        b.tube(INK, v(x, y + 0.62, 0.0), v(x + 1.06 * s, y + 0.06, 0.0), 0.012)
+    }
+    b.box(HOIST, v(x, y + 0.63, 0.0), v(0.13, 0.15, 0.11))
+    b.box(ROOF, v(x, y + 0.055, 0.0), v(2.74, 0.034, 0.21))
+    b.box(ROOF, v(x, y, 0.0), v(2.74, 0.12, 0.06))
+    b.box(ROOF, v(x, y - 0.06, 0.0), v(2.74, 0.034, 0.21))
+    for i in 0..8u64 {
+        let p = at(x - 1.17 + 0.334 * i.to_f32(), y + 0.075, 0.045).scaled(1.75, 1.75, 1.75)
+        grove.seated(mut b, p, if i % 3 == 1 { 0x3d6ea8 } else { VEST }, if i % 3 == 2 { PAPER } else { HOIST })
+        if i % 2 == 0 { b.box(0xc98a45, v(x - 1.0 + 0.334 * i.to_f32(), y + 0.1, 0.07), v(0.11, 0.06, 0.07)) }
+    }
+    b.board(INK, at(x, y - 0.26, 0.05), 1.21, 0.31)
+    b.board(HOIST, at(x, y - 0.26, 0.075), 1.16, 0.26)
+    b.word(INK, at(x, y - 0.335, 0.122), text("MALICA"), 0.152)
+}
+
+priv fn cranes(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    // The tall crane hangs over the back row and carries the Shovels sign.
+    let tall = 3.66f32
+    let east = at(6.42, 0.06, 0.32)
+    let m = Batch {}
+    lattice(mut m, 0.121, tall)
+    city.place(m.bake(mut g), east, Motion { kind: .Mast { height: tall, leave: HANDOVER + 0.13 }, start: 3.716 })
+    let a = jib(4.5)
+    fascia(mut a, inlay(mut g, "shovels")?, 0xfffcf0, at(-1.66, 0.19, 0.155), 2.819, 0.767, 2.528)
+    lunch_beam(mut a, grove, -3.25, 0.93)
+    city.place(a.bake(mut g), bloodshot.Transform3D.compose(east, at(0.0, tall, 0.0)),
+        Motion { kind: .Jib { height: tall, leave: HANDOVER + 0.13, angle: 0.06, sweep: 0.27 }, start: 3.716 })
+    let low = 3.16f32
+    let west = at(-6.5, 0.06, 1.6)
+    let n = Batch {}
+    lattice(mut n, 0.115, low)
+    city.place(n.bake(mut g), west, Motion { kind: .Mast { height: low, leave: HANDOVER }, start: 4.072 })
+    let b = jib(4.1)
+    let load = -2.62f32
+    b.box(INK, v(load, -0.027, 0.0), v(0.218, 0.118, 0.21))
+    for s in [-1.0f32, 1.0] {
+        b.tube(INK, v(load + 0.05 * s, 0.0, 0.0), v(load, -0.47, 0.0), 0.011)
+        b.tube(INK, v(load, -0.47, 0.0), v(load + 0.34 * s, -0.8, 0.0), 0.012)
+    }
+    b.box(0x9aa2a4, v(load, -0.86, 0.0), v(0.83, 0.12, 0.47))
+    b.box(0x7a8284, v(load, -0.93, 0.0), v(0.77, 0.03, 0.43))
+    city.place(b.bake(mut g), bloodshot.Transform3D.compose(west, at(0.0, low, 0.0)),
+        Motion { kind: .Jib { height: low, leave: HANDOVER, angle: 3.36, sweep: 0.40 }, start: 4.072 })
+}
+
+/// The board every site needs, with the date the permit was asked for.
+priv fn permit(mut b: Batch, mut g: bloodshot.Geometry3D) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let p = at(3.55, 0.06, 3.36).yaw(0.26)
+    b.posts(p, 1.62, 0.5)
+    b.board(0x1b5e4d, bloodshot.Transform3D.compose(p, at(0.0, 0.74, 0.0)), 1.84, 1.02)
+    fascia(mut b, inlay(mut g, "shovels")?, 0xfffcf0, bloodshot.Transform3D.compose(p, at(0.0, 0.99, 0.012)), 1.75, 0.45, 1.53)
+    b.word(PAPER, bloodshot.Transform3D.compose(p, at(0.0, 0.612, 0.05)).scaled(0.82, 1.0, 1.0), text("GRADBENO DOVOLJENJE"), 0.083)
+    b.word(0xffd45e, bloodshot.Transform3D.compose(p, at(-0.21, 0.352, 0.05)).scaled(0.92, 1.0, 1.0), text("2019 – 2026"), 0.146)
+    let tick = bloodshot.Transform3D.compose(p, at(0.63, 0.43, 0.06))
+    b.tube(0x5be584, tick.point(v(-0.12, 0.0, 0.0)), tick.point(v(-0.03, -0.09, 0.0)), 0.031)
+    b.tube(0x5be584, tick.point(v(-0.03, -0.09, 0.0)), tick.point(v(0.15, 0.13, 0.0)), 0.031)
+}
+
+/// One digs. Five watch.
+priv fn supervision(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove) {
+    let c = v(1.98, 0.062, 3.27)
+    b.shape(0x2b2421, bloodshot.Transform3D.at(c), puck(0.21, 0.012, 0.004))
+    b.shape(0x7a5c44, at(2.29, 0.06, 3.19).scaled(0.15, 0.10, 0.13), grove.crown)
+    for i in 0..5u64 {
+        let a = 2.02 + 0.51 * i.to_f32()
+        let p = c.add(v(0.45 * std.f32.cos(a), 0.0, -0.31 * std.f32.sin(a)))
+        grove.figure(mut b, bloodshot.Transform3D.at(p).yaw(a - HALF_PI + 3.1416).scaled(1.65, 1.65, 1.65), VEST, if i == 2 { PAPER } else { HOIST })
+    }
+    let one = Batch {}
+    grove.figure(mut one, bloodshot.Transform3D {}.scaled(1.65, 1.65, 1.65), VEST, HOIST)
+    one.tube(0x8a5a33, v(0.03, 0.08, 0.09), v(0.17, 0.27, 0.03), 0.012)
+    one.box(METAL, v(0.02, 0.06, 0.095), v(0.07, 0.08, 0.02))
+    city.place(one.bake(mut g), bloodshot.Transform3D.at(c.sub(v(0.0, 0.05, -0.02))).yaw(0.6), Motion { kind: .Sway { axis: v(1.0, 0.0, 0.0), angle: 0.36, frequency: 8.84, phase: 0.0 } })
+}
+
+/// Dig anywhere in Ljubljana and you find Emona. The gilded citizen turns up,
+/// an archaeologist arrives and that corner of the site stops.
+priv fn emona(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove) {
+    let b = Batch {}
+    let gilt = 0xffbd30u32
+    b.shape(0xd9cbb0, at(0.0, 0.0, 0.0), post(0.13, 0.115, 0.31))
+    b.shape(0xe9dfc9, at(0.0, 0.31, 0.0), puck(0.155, 0.05, 0.015))
+    b.shape(gilt, at(0.0, 0.36, 0.0), tipped(0.115, 0.075, 0.30))
+    b.shape(gilt, at(0.0, 0.64, 0.0).scaled(0.105, 0.105, 0.075), grove.crown)
+    b.tube(gilt, v(-0.07, 0.68, 0.0), v(0.06, 0.46, 0.075), 0.034)
+    b.tube(gilt, v(0.07, 0.68, 0.01), v(0.15, 0.52, 0.07), 0.026)
+    b.tube(gilt, v(0.15, 0.52, 0.07), v(0.11, 0.62, 0.13), 0.023)
+    b.shape(gilt, at(0.0, 0.79, 0.0).scaled(0.058, 0.068, 0.058), grove.crown)
+    city.place(b.bake(mut g), at(0.28, 0.06, 3.23).yaw(0.35), Motion { kind: .Unearth { height: 0.93 }, start: 4.692 })
+    let c = Batch {}
+    for i in 0..4u64 {
+        let x = if i % 3 == 0 { -0.36f32 } else { 0.36 }
+        let z = if i < 2 { -0.21f32 } else { 0.21 }
+        c.tube(PAPER, v(x, 0.0, z), v(x, 0.2, z), 0.012)
+        let q = if i == 0 || i == 2 { v(-x, 0.17, z) } else { v(x, 0.17, -z) }
+        c.tube(if i % 2 == 0 { 0xe03a2c } else { 0xf5f1e8 }, v(x, 0.17, z), q, 0.011)
+    }
+    grove.figure(mut c, at(0.27, 0.0, 0.10).yaw(-1.9).scaled(1.65, 1.65, 1.65), 0x6d8a57, 0xd7b06a)
+    grove.figure(mut c, at(-0.27, 0.0, 0.11).yaw(1.9).scaled(1.65, 1.65, 1.65), 0x9b6b4a, 0xd7b06a)
+    city.place(c.bake(mut g), at(0.28, 0.06, 3.23), Motion { kind: .Pop, start: 4.95 })
+}
+
+/// Printed hoarding along the front, with the two sentences on every Slovenian site.
+priv fn hoarding(mut city: City, mut g: bloodshot.Geometry3D) {
+    let signs = ["GRADIMO ZA VAS", "HVALA ZA RAZUMEVANJE"]
+    let wide = [3.1f32, 3.35]
+    // One faces the avenue, the other the river.
+    let place = [at(6.94, 0.05, -1.72).yaw(HALF_PI), at(1.98, 0.05, 3.55)]
+    for i in 0..2u64 {
+        let b = Batch {}
+        b.box(if i == 0 { 0xfff7df } else { 0xe9e6dd }, v(0.0, 0.17, 0.0), v(wide[i], 0.3, 0.03))
+        b.box(HOIST, v(0.0, 0.335, 0.0), v(wide[i] + 0.02, 0.035, 0.045))
+        b.word(if i == 0 { 0x123f94 } else { 0x263238 }, at(0.0, 0.085, 0.015).scaled(if i == 0 { 0.96 } else { 0.71 }, 1.0, 1.0), text(signs[i]), 0.172)
+        for k in 0..5u64 { b.box(0x5b6467, v((k.to_f32() - 2.0) * wide[i] * 0.24, 0.02, 0.0), v(0.12, 0.05, 0.2)) }
+        city.place(b.bake(mut g), place[i], Motion { kind: .Fence { height: 0.46, leave: HANDOVER + 0.08 }, start: 3.27 + 0.09 * i.to_f32() })
+    }
+}
+
+pub fn building_site(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    site_ground(mut b, grove)
+    park(mut city, mut g, grove)
+    handover(mut city, mut g, grove)
+    cranes(mut city, mut g, grove)?
+    diggers(mut city, mut g)
+    permit(mut b, mut g)?
+    supervision(mut city, mut g, mut b, grove)
+    emona(mut city, mut g, grove)
+    hoarding(mut city, mut g)
 }

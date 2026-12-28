@@ -15,16 +15,37 @@ pub enum Action {
     Swing { angle: f32, frequency: f32, phase: f32 },
     Car { speed: f32 },
     Boat { speed: f32 },
+    Spout { drift: f32, reach: f32, phase: f32 },
     Flight { part: BirdPart },
     Rise { height: f32 },
+    Climb { height: f32, beat: f32 },
+    Crew { height: f32, beat: f32, leave: f32 },
+    Lid { height: f32, duration: f32, tilt: f32 },
+    Sod { depth: f32 },
+    Puff { rise: f32 },
+    Mast { height: f32, leave: f32 },
+    Jib { height: f32, leave: f32, angle: f32, sweep: f32 },
+    Fence { height: f32, leave: f32 },
+    Unearth { height: f32 },
+    Digger { id: u64, part: DigPart },
+    Subside { hinge: f32 },
+    Charge { full: f32 },
+    Shuttle { span: bloodshot.V3, period: f32, phase: f32 },
+    Shown { hide: f32 },
+    Sway { axis: bloodshot.V3, angle: f32, frequency: f32, phase: f32 },
+    Windmill { speed: f32 },
+    Level { low: f32, rate: f32, phase: f32 },
+    Hop { span: f32, height: f32, beat: f32 },
+    Flip { delay: f32 },
+    Dart { duration: f32 },
+    Buzz,
+    Jumper,
     Exam,
     Minute { height: f32 },
-    Parcel { depth: f32 },
-    Derrick,
     Flag { lo: f32, hi: f32 },
     Rotor { speed: f32 },
     Summit { scan_start: f32 },
-    Clap { drop: f32 },
+    Clap,
     Guard,
     Jaw,
     Beacon { index: f32 },
@@ -38,6 +59,9 @@ pub enum Action {
     Pedal { side: f32, lower: bool },
     Cloud
 }
+
+/// One quarter note of the soundtrack.
+pub const BEAT: f32 = 0.3555
 
 /// Time is absolute in seconds. Each action owns only the parameters it uses.
 @derive(Copy)
@@ -58,7 +82,15 @@ pub fn Motion.visible(m: Motion, t: f32, shutter: f32) -> bool {
         .Print | .Rise { .. } | .Pivot { .. } => end >= m.start
         .Flight { part } => !folded(part, t, shutter)
         .Exam => end >= EXAM_RISE
-        .Parcel { .. } | .Derrick | .Clap { .. } | .Summit { .. } => t <= m.start + 0.38
+        .Climb { .. } | .Unearth { .. } | .Lid { .. } | .Bounce { .. } => end >= m.start
+        .Crew { leave, .. } => end >= m.start && t <= leave + 0.26
+        .Sod { .. } => t <= m.start + 0.3
+        .Subside { .. } => t <= m.start + SUBSIDES
+        .Shown { hide } => end >= m.start && t <= hide
+        .Puff { .. } => end >= m.start && t <= m.start + 0.62
+        .Dart { duration } => end >= m.start && t <= m.start + duration
+        .Buzz => t <= m.start
+        .Mast { leave, .. } | .Jib { leave, .. } | .Fence { leave, .. } => end >= m.start && t <= leave + 0.48
         _ => true
     }
 }
@@ -125,22 +157,62 @@ pub fn motion(m: Motion, t: f32) -> bloodshot.Transform3D {
             at(0.147 * roll + 0.103 * again, 0.0, 0.0)
         }
         .Rotor { speed } => o.yaw(t * speed)
-        .Parcel { depth } => at(0.0, -depth * bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(dt, 0.0, 0.325)), 0.0)
-        .Clap { drop } => {
-            let retract = bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(dt, 0.0, 0.325))
+        .Climb { height, beat } => climb(t, m.start, beat, height)
+        .Crew { height, beat, leave } => crew(t, m.start, beat, height, leave)
+        .Lid { height, duration, tilt } => lid(t, m.start, duration, height, tilt)
+        .Sod { depth } => sod(dt, depth)
+        .Puff { rise } => puff(dt, rise)
+        .Mast { height, leave } => mast(t, m.start, height, leave)
+        .Jib { height, leave, angle, sweep } => slew(t, m.start, height, leave, angle, sweep)
+        .Fence { height, leave } => at(0.0, height * (elastic(t, m.start, 0.34) - 1.0 - bloodshot.ease_at(bloodshot.Ease.CubicIn, narrow(t, leave, leave + 0.3))), 0.0)
+        .Unearth { height } => at(0.0, height * (elastic(t, m.start, 0.62) - 1.0), 0.0)
+        .Digger { id, part } => digger_pose(t, id, part)
+        .Subside { hinge } => subside(dt, hinge)
+        .Charge { full } => charge(t, full)
+        .Shuttle { span, period, phase } => {
+            let u = 0.5 - 0.5 * std.f32.cos(6.2831853 * (t / period + phase))
+            at(span.x * u, span.y * u, span.z * u)
+        }
+        .Shown { .. } => o
+        .Sway { axis, angle, frequency, phase } => o.rotated_about(axis, angle * std.f32.sin(t * frequency + phase))
+        .Windmill { speed } => o.rotated_about(v(0.0, 0.0, 1.0), -speed * t)
+        .Level { low, rate, phase } => {
+            let loud = std.f32.abs(std.f32.sin(rate * t + phase)) * (0.62 + 0.38 * std.f32.sin(0.37 * rate * t + 2.0 * phase))
+            o.scaled(1.0, low + (1.0 - low) * loud, 1.0)
+        }
+        .Hop { span, height, beat } => {
+            // Four hops one way, a turn in the air, four hops back.
+            let q = t / beat
+            let lap = q / 4.0
+            let u = 2.0 * std.f32.abs(lap * 0.5 - std.f32.floor(lap * 0.5 + 0.5))
+            let way = std.f32.floor(lap)
+            let turn = 3.141593 * (way + bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(lap - way, 0.86, 1.0)))
+            at(span * (2.0 * u - 1.0), height * std.f32.abs(std.f32.sin(3.141593 * q)), 0.0).yaw(turn)
+        }
+        .Flip { delay } => {
+            let q = std.f32.max(0.0, (t - delay) / 1.422)
+            let n = std.f32.floor(q)
+            o.yaw(-2.0943951 * (n + bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.5, y1: 0.0, x2: 0.2, y2: 1.0 }, narrow(q - n, 0.62, 1.0))))
+        }
+        .Dart { duration } => {
+            let u = std.f32.max(0.004, std.f32.sin(3.141593 * narrow(dt, 0.0, duration)))
+            o.scaled(1.0, 1.0, u)
+        }
+        .Buzz => {
+            let near = 1.0 - narrow(t, m.start - 0.42, m.start - 0.06)
+            let a = 7.9 * (t - m.start)
+            at(0.19 * near * std.f32.cos(a), 0.10 * near * std.f32.sin(1.7 * a), 0.19 * near * std.f32.sin(a)).yaw(-a)
+        }
+        .Jumper => ski_jump(dt)
+        .Clap => {
             let strike = bloodshot.ease_at(bloodshot.Ease.CubicIn, narrow(t, 4.424, 4.672))
             let age = std.f32.max(0.0, t - 4.672)
             let angle = 0.399 * (1.0 - strike) + 0.167 * std.f32.abs(std.f32.sin(18.0 * age)) * std.f32.exp(-6.0 * age)
-            at(0.0, -drop * retract, 0.0).rotated_about(v(0.0, 0.0, 1.0), angle)
+            o.rotated_about(v(0.0, 0.0, 1.0), angle)
         }
         .Summit { scan_start } => {
-            let retract = bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(dt, 0.0, 0.325))
             let scan = std.f32.max(0.008, elastic(t, scan_start, 0.575))
-            at(0.0, -4.93 * retract, 0.0).scaled(1.0, scan, 1.0)
-        }
-        .Derrick => {
-            let retract = bloodshot.ease_at(bloodshot.Ease.CubicIn, narrow(dt, 0.0, 0.364))
-            at(0.0, -3.88 * retract, 0.0).yaw(0.372 + 0.424 * std.f32.sin(dt * 1.938))
+            o.scaled(1.0, scan, 1.0)
         }
         .Tower { height, duration } => {
             let up = elastic(t, m.start, duration)
@@ -175,6 +247,13 @@ pub fn motion(m: Motion, t: f32) -> bloodshot.Transform3D {
         .Swing { angle, frequency, phase } => o.rotated_about(v(0.0, 0.0, 1.0), angle * std.f32.sin(t * frequency + phase))
         .Car { speed } => at(dt * speed, 0.0, 0.0)
         .Boat { speed } => at(dt * speed, 0.0, 0.0)
+        .Spout { drift, reach, phase } => {
+            // One drop leaves the pipe, falls into the river and starts again every two beats.
+            let q = t / (2.0 * BEAT) + phase
+            let u = q - std.f32.floor(q)
+            let r = 0.036 + 0.026 * u
+            at(dt * drift - reach * u, 0.42 * u - 1.12 * u * u, 0.0).scaled(r, r, r)
+        }
         .Flight { part } => bird_pose(t, part)
         .Nameplate => {
             let left = elastic(t, 5.013, 0.529)

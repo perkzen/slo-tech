@@ -1,0 +1,136 @@
+/// Small things on street corners for people who pause the video.
+namespace bloodshot.slotech
+
+/// Open all night. The queue has been there since the last bus.
+priv fn burek(mut b: Batch, grove: Grove, p: bloodshot.Transform3D) {
+    b.block(0xf3efe4, bloodshot.Transform3D.compose(p, at(0.0, 0.31, 0.0)), v(1.12, 0.62, 0.5))
+    b.block(0x2a2320, bloodshot.Transform3D.compose(p, at(0.0, 0.40, 0.235)), v(0.94, 0.24, 0.05))
+    b.block(0xffe3a0, bloodshot.Transform3D.compose(p, at(0.0, 0.40, 0.247)), v(0.88, 0.18, 0.05))
+    b.block(0xc3202b, bloodshot.Transform3D.compose(p, at(0.0, 0.25, 0.30)), v(1.16, 0.035, 0.16))
+    for i in 0..8u64 { b.block(if i % 2 == 0 { 0xe0202c } else { PAPER }, bloodshot.Transform3D.compose(p, at(-0.49 + 0.14 * i.to_f32(), 0.60, 0.36)).pitch(0.42), v(0.14, 0.022, 0.30)) }
+    b.board(0xffc629, bloodshot.Transform3D.compose(p, at(0.0, 0.83, 0.13)), 1.34, 0.37)
+    b.word(0xc3202b, bloodshot.Transform3D.compose(p, at(0.0, 0.725, 0.178)).scaled(0.94, 1.0, 1.0), text("BUREK 0–24"), 0.206)
+    for i in 0..3u64 { b.shape(0xd99a45, bloodshot.Transform3D.compose(p, at(-0.27 + 0.27 * i.to_f32(), 0.275, 0.30)), puck(0.095, 0.035, 0.012)) }
+    for i in 0..6u64 {
+        let q = p.point(v(0.30 + 0.145 * i.to_f32(), 0.0, 0.52 + 0.035 * (i % 2).to_f32()))
+        grove.person(mut b, q, 41 + i * 7)
+    }
+}
+
+/// The oldest wooden wheel in the world came out of the marsh south of town.
+priv fn first_release(mut b: Batch, p: bloodshot.Transform3D) {
+    b.block(0xd9d4c8, bloodshot.Transform3D.compose(p, at(0.0, 0.17, 0.0)), v(1.05, 0.34, 0.42))
+    let wood = 0x8a5a33u32
+    let axle = bloodshot.Transform3D.compose(p, at(0.0, 0.78, 0.0))
+    let disc = axle.pitch(HALF_PI)
+    b.shape(wood, bloodshot.Transform3D.compose(disc, at(0.0, -0.05, 0.0)), puck(0.45, 0.1, 0.02))
+    for s in [-1.0f32, 1.0] { b.block(0x5d3a20, bloodshot.Transform3D.compose(axle, at(0.0, 0.17 * s, 0.056)), v(0.76, 0.05, 0.02)) }
+    for x in [-0.16f32, 0.15] { b.block(0x5d3a20, bloodshot.Transform3D.compose(axle, at(x, 0.0, 0.053)), v(0.012, 0.86, 0.008)) }
+    b.block(0x2a1a0f, bloodshot.Transform3D.compose(axle, at(0.0, 0.0, 0.056)), v(0.11, 0.11, 0.02))
+    b.board(INK, bloodshot.Transform3D.compose(p, at(0.0, 0.21, 0.235)), 0.96, 0.31)
+    b.word(0x7dff9a, bloodshot.Transform3D.compose(p, at(0.0, 0.11, 0.282)), text("v1.0"), 0.205)
+}
+
+/// A slice of Bled cream cake, cut to the regulation seven centimetres.
+priv fn cream_cake(mut b: Batch, p: bloodshot.Transform3D) {
+    b.shape(PAPER, bloodshot.Transform3D.compose(p, at(0.0, 0.0, 0.0)), puck(0.45, 0.045, 0.015))
+    b.block(0xd9a55b, bloodshot.Transform3D.compose(p, at(0.0, 0.075, 0.0)), v(0.5, 0.05, 0.5))
+    b.block(0xffd65c, bloodshot.Transform3D.compose(p, at(0.0, 0.22, 0.0)), v(0.48, 0.25, 0.48))
+    b.block(0xfffaf0, bloodshot.Transform3D.compose(p, at(0.0, 0.40, 0.0)), v(0.48, 0.13, 0.48))
+    b.block(0xe0a552, bloodshot.Transform3D.compose(p, at(0.0, 0.495, 0.0)), v(0.5, 0.06, 0.5))
+    for i in 0..9u64 { b.block(0xfff6e2, bloodshot.Transform3D.compose(p, at(-0.18 + 0.18 * (i % 3).to_f32(), 0.528, -0.18 + 0.18 * (i / 3).to_f32())), v(0.13, 0.008, 0.13)) }
+}
+
+/// Half of all Slovenian startups, by headcount.
+priv fn sole_trader(mut b: Batch, grove: Grove, p: bloodshot.Transform3D) {
+    b.block(0xe8dcc2, bloodshot.Transform3D.compose(p, at(0.0, 0.33, 0.0)), v(1.02, 0.66, 0.8))
+    b.shape(TILE, bloodshot.Transform3D.compose(p, at(0.0, 0.66, 0.0)), gable(1.16, 0.32, 0.92))
+    b.block(0x23262b, bloodshot.Transform3D.compose(p, at(0.0, 0.25, 0.385)), v(0.74, 0.5, 0.05))
+    b.block(0xfff0c4, bloodshot.Transform3D.compose(p, at(0.0, 0.25, 0.39)), v(0.70, 0.46, 0.05))
+    for i in 0..3u64 { b.block(0xb9bfc2, bloodshot.Transform3D.compose(p, at(0.0, 0.485 + 0.035 * i.to_f32(), 0.44 + 0.05 * i.to_f32())), v(0.76, 0.028, 0.07)) }
+    b.block(0x8a5a33, bloodshot.Transform3D.compose(p, at(0.05, 0.17, 0.52)), v(0.44, 0.03, 0.2))
+    for s in [-1.0f32, 1.0] { b.tube(0x5d3a20, p.point(v(0.05 + 0.19 * s, 0.0, 0.52)), p.point(v(0.05 + 0.19 * s, 0.17, 0.52)), 0.012) }
+    b.block(INK, bloodshot.Transform3D.compose(p, at(0.05, 0.235, 0.53)).pitch(-0.25), v(0.17, 0.11, 0.012))
+    grove.figure(mut b, bloodshot.Transform3D.compose(p, at(0.05, 0.02, 0.42)).scaled(1.6, 1.6, 1.6), 0x2f6fd0, 0x3b2c26)
+    b.board(PAPER, bloodshot.Transform3D.compose(p, at(0.0, 0.80, 0.50)), 0.62, 0.31)
+    b.word(0x1f5fc4, bloodshot.Transform3D.compose(p, at(0.0, 0.715, 0.548)), text("s.p."), 0.205)
+}
+
+/// A kurent shakes off the winter, and anything else on the backlog.
+pub fn kurent(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove) {
+    let b = Batch {}
+    let fleece = 0xf6f1e4u32
+    for i in 0..46u64 {
+        let y = 0.12 + 0.5 * chance(i, 511)
+        let a = 2.4 * i.to_f32()
+        let r = 0.15 - 0.05 * std.f32.abs(y - 0.33)
+        b.shape(if i % 5 == 0 { 0xe2d9c4 } else { fleece }, at(r * std.f32.cos(a), y, r * 0.85 * std.f32.sin(a)).scaled(0.085, 0.105, 0.085), grove.shrub)
+    }
+    b.shape(0x7a3b22, at(0.0, 0.76, 0.03).scaled(0.125, 0.15, 0.115), grove.crown)
+    b.shape(0xd21f2c, at(0.0, 0.655, 0.15).rotated_about(v(1.0, 0.0, 0.0), 0.3).scaled(0.034, 0.13, 0.014), grove.crown)
+    for s in [-1.0f32, 1.0] {
+        b.shape(PAPER, at(0.05 * s, 0.79, 0.125).scaled(0.032, 0.03, 0.02), grove.crown)
+        b.shape(INK, at(0.05 * s, 0.79, 0.143).scaled(0.014, 0.015, 0.01), grove.crown)
+        b.tube(0xe9dcc0, v(0.08 * s, 0.87, 0.0), v(0.17 * s, 1.03, -0.02), 0.03)
+        b.tube(0xe9dcc0, v(0.17 * s, 1.03, -0.02), v(0.11 * s, 1.17, 0.0), 0.018)
+        for k in 0..3u64 { b.tube([0xe0202cu32, 0xffc629, 0x2f7fd6][k], v(0.14 * s, 1.08, 0.0), v((0.16 + 0.05 * k.to_f32()) * s, 0.86, 0.05 - 0.05 * k.to_f32()), 0.011) }
+        b.tube(fleece, v(0.14 * s, 0.52, 0.02), v(0.27 * s, 0.64, 0.06), 0.052)
+        b.tube(0x2a2320, v(0.07 * s, 0.13, 0.0), v(0.08 * s, 0.0, 0.03), 0.045)
+        b.shape(GOLD, at(0.085 * s, 0.29, 0.155).scaled(0.052, 0.058, 0.045), grove.crown)
+    }
+    b.tube(0x5d3a20, v(0.27, 0.42, 0.06), v(0.29, 0.98, 0.07), 0.018)
+    city.place(b.bake(mut g), at(1.06, 0.062, 3.24).yaw(0.4).scaled(0.88, 0.88, 0.88), Motion { kind: .Hop { span: 0.045, height: 0.17, beat: 0.1777 } })
+}
+
+/// A court for the number 77, above the company that counts the points.
+pub fn hoops(mut b: Batch, roof: bloodshot.V3, w: f32, d: f32) {
+    b.box(0x2456a6, roof.add(v(0.0, 0.018, 0.0)), v(w * 0.95, 0.022, d * 0.93))
+    b.box(0xd98a45, roof.add(v(0.0, 0.026, 0.0)), v(w * 0.83, 0.02, d * 0.77))
+    let y = 0.038f32
+    for s in [-1.0f32, 1.0] {
+        b.box(PAPER, roof.add(v(w * 0.415 * s, y, 0.0)), v(0.026, 0.008, d * 0.77))
+        b.box(PAPER, roof.add(v(0.0, y, d * 0.385 * s)), v(w * 0.83, 0.008, 0.026))
+        b.box(0x2456a6, roof.add(v(w * 0.34 * s, y - 0.001, 0.0)), v(w * 0.15, 0.008, d * 0.24))
+        let hoop = roof.add(v(w * 0.40 * s, 0.0, 0.0))
+        b.tube(INK, hoop, hoop.add(v(0.0, 0.52, 0.0)), 0.02)
+        b.box(PAPER, hoop.add(v(-0.05 * s, 0.56, 0.0)), v(0.02, 0.21, 0.34))
+        b.shape(0xff5a1f, bloodshot.Transform3D.at(hoop.add(v(-0.14 * s, 0.50, 0.0))), bloodshot.mesh_torus(0.07, 0.012, 16, 5))
+    }
+    b.box(PAPER, roof.add(v(0.0, y, 0.0)), v(0.022, 0.008, d * 0.77))
+    b.word(PAPER, bloodshot.Transform3D.at(roof.add(v(0.0, y, 0.38))).pitch(-HALF_PI).scaled(1.0, 1.0, 0.12), text("77"), 0.76)
+    b.shape(0xff7a1c, bloodshot.Transform3D.at(roof.add(v(0.62, 0.33, 0.18))).scaled(0.07, 0.07, 0.07), bloodshot.Mesh3D.icosphere(1.0, 2u32))
+    let garden = nursery()
+    garden.person(mut b, roof.add(v(0.55, 0.043, 0.26)), 24)
+    garden.person(mut b, roof.add(v(0.86, 0.043, -0.1)), 66)
+    garden.person(mut b, roof.add(v(-0.5, 0.043, -0.35)), 9)
+}
+
+/// The double hayrack, still the best open-source structure in the country.
+priv fn hayrack(mut b: Batch, grove: Grove, c: bloodshot.V3) {
+    let timber = 0x764725u32
+    b.pad(0x8fad45, c, v(2.913, 0.02, 2.2), 0.11)
+    for j in 0..4u64 {
+        let x = -1.173 + 0.608 * j.to_f32()
+        for z in [0.127f32, 0.74] {
+            b.box(timber, c.add(v(x, 0.45, z)), v(0.06, 0.89, 0.06))
+            if j < 3 { b.tube(timber, c.add(v(x, 0.22, z)), c.add(v(x + 0.608, 0.842, z)), 0.024) }
+        }
+        b.box(timber, c.add(v(x, 0.884, 0.44)), v(0.06, 0.088, 0.85))
+    }
+    for k in 0..6u64 { b.box(0xb67841, c.add(v(-0.263, 0.256 + 0.096 * k.to_f32(), 0.773)), v(1.954, 0.035, 0.041)) }
+    b.shape(0x98432b, bloodshot.Transform3D.at(c.add(v(-0.26, 0.904, 0.434))).yaw(HALF_PI), gable(1.04, 0.337, 2.19))
+    b.box(0xb86c43, c.add(v(-0.261, 1.236, 0.434)), v(2.211, 0.042, 0.046))
+    for j in 0..5u64 { b.box(0xe4b34a, c.add(v(-1.00 + 0.366 * j.to_f32(), 0.278 + 0.109 * chance(j, 10), 0.44)), v(0.36, 0.44, 0.455)) }
+    for j in 0..3u64 { b.box(0x709a3c, c.add(v(0.0, 0.043, -0.87 + 0.276 * j.to_f32())), v(2.298, 0.035, 0.188)) }
+}
+
+pub fn street_corners(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove) {
+    burek(mut b, grove, at(-16.82, 0.048, 11.12).yaw(0.24))
+    first_release(mut b, at(-9.12, 0.05, 11.12).yaw(0.38))
+    cream_cake(mut b, at(-20.02, 1.392, 14.02).yaw(0.42))
+    sole_trader(mut b, grove, at(3.76, 0.048, -5.42).yaw(0.22))
+    hayrack(mut b, grove, v(-29.0, 0.046, -6.35))
+    bee_house(mut b, grove, at(-14.42, 0.05, 10.92).yaw(0.22).scaled(0.95, 0.95, 0.95))
+    kurent(mut city, mut g, grove)
+    pirhi(mut b)
+}

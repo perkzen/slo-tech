@@ -1,25 +1,60 @@
-/// The two blocks on the central square are actual letter-shaped buildings.
-/// Every floor repeats its footprint, including the courtyard inside the O.
-/// Nothing in the title is composited over the photograph.
+/// The title is a building site. Seven letter-shaped blocks climb as bare
+/// concrete, storey by storey, then walls and a red deck close around them.
+/// Nothing is composited over the photograph.
 namespace bloodshot.slotech
 
-priv fn footprint(glyph: Glyph, width: f32, depth: f32) -> bloodshot.Mesh3D {
-    let outer = ring_points(glyph.outer, 1.0)
+/// Letter sizes for one row. `front` is the baseline, nearest the camera.
+@derive(Copy)
+pub struct Row { pub width: f32, pub depth: f32, pub front: f32, pub total: f32 }
+
+pub const SLO: Row = Row { width: 3.79, depth: 2.71, front: -0.142, total: 2.153 }
+pub const TECH: Row = Row { width: 2.845, depth: 2.71, front: 2.862, total: 1.92 }
+pub const STOREYS: u64 = 6
+pub const STOREY_BEAT: f32 = 0.1777
+pub const LID_DELAY: f32 = 0.03
+pub const LID_TILT: f32 = 0.062
+
+/// Move every edge of a ring by `d`, toward the inside of a filled outline.
+priv fn inset(ring: Vec<bloodshot.Point2>, d: f32) -> Vec<bloodshot.Point2> {
+    let n = ring.len()
+    let area = 0.0f32
+    for i in 0..n {
+        let p = ring[i]
+        let q = ring[(i + 1) % n]
+        area += p.x * q.y - q.x * p.y
+    }
+    let s = if area > 0.0 { d } else { -d }
+    let out: Vec<bloodshot.Point2> = []
+    for i in 0..n {
+        let a = ring[(i + n - 1) % n]
+        let b = ring[i]
+        let c = ring[(i + 1) % n]
+        let u = v(b.x - a.x, b.y - a.y, 0.0).unit()
+        let w = v(c.x - b.x, c.y - b.y, 0.0).unit()
+        let share = s / std.f32.max(0.35, 1.0 + u.dot(w))
+        out.push(bloodshot.pt2(b.x - (u.y + w.y) * share, b.y + (u.x + w.x) * share))
+    }
+    out
+}
+
+/// One storey-high plate in the shape of the letter, lying on the ground.
+priv fn footprint(glyph: Glyph, row: Row, shrink: f32) -> bloodshot.Mesh3D {
     let holes: Vec<Vec<bloodshot.Point2>> = []
-    for j in 0..glyph.holes.len() { holes.push(ring_points(glyph.holes[j], 1.0)) }
-    let body = bloodshot.Mesh3D.extrude_polygon(outer, holes, bloodshot.ExtrudeOptions { depth: 1.0, centered: false })
+    for j in 0..glyph.holes.len() { holes.push(inset(ring_points(glyph.holes[j], 1.0), -shrink)) }
+    let body = bloodshot.Mesh3D.extrude_polygon(inset(ring_points(glyph.outer, 1.0), shrink), holes,
+        bloodshot.ExtrudeOptions { depth: 1.0, centered: false })
     let floor = bloodshot.Mesh3D {}
-    floor.push_mesh(body, bloodshot.Transform3D {}.pitch(-HALF_PI).scaled(width, depth, 1.0))
+    floor.push_mesh(body, bloodshot.Transform3D {}.pitch(-HALF_PI).scaled(row.width, row.depth, 1.0))
     floor
 }
 
-priv fn facade(mut b: Batch, points: [i32], width: f32, depth: f32, top: f32, kind: u64) {
+priv fn facade(mut b: Batch, points: [i32], row: Row, kind: u64) {
     let ring = ring_points(points, 1.0)
     for i in 0..ring.len() {
         let p = ring[i]
         let q = ring[(i + 1) % ring.len()]
-        let a = v(p.x * width, 0.0, -p.y * depth)
-        let d = v(q.x * width, 0.0, -q.y * depth).sub(a)
+        let a = v(p.x * row.width, 0.0, -p.y * row.depth)
+        let d = v(q.x * row.width, 0.0, -q.y * row.depth).sub(a)
         let len = d.length()
         if len < 0.18 { continue }
         let count = std.f32.max(1.0, std.f32.floor(len / 0.182)).to_u64()
@@ -28,48 +63,228 @@ priv fn facade(mut b: Batch, points: [i32], width: f32, depth: f32, top: f32, ki
             let pt = a.add(d.mul(j.to_f32() / count.to_f32()))
             if kind == 2 || j == 0 || j == count || j % 3 == 0 {
                 let w = if kind == 2 { 0.047f32 } else { 0.024 }
-                b.block(if kind == 2 { STONE } else { 0x9ca9ac }, at(pt.x, top * 0.50, pt.z).yaw(normal), v(w, top, 0.022))
+                b.block(if kind == 2 { STONE } else { 0x9ca9ac }, at(pt.x, row.total * 0.50, pt.z).yaw(normal), v(w, row.total, 0.022))
             } else {
-                b.block(0x738a91, at(pt.x, top * 0.50, pt.z).yaw(normal), v(0.010, top, 0.006))
+                b.block(0x738a91, at(pt.x, row.total * 0.50, pt.z).yaw(normal), v(0.010, row.total, 0.006))
             }
         }
     }
 }
 
-priv fn row(mut city: City, mut g: bloodshot.Geometry3D, glyphs: [Glyph], second: bool) {
-    let width = if second { 2.75f32 } else { 3.66 }
-    let depth = 2.59f32
-    let front = if second { 2.754f32 } else { -0.15 }
-    let total = if second { 1.92f32 } else { 2.153 }
-    for i in 0..glyphs.len {
-        let k = if second { (i + 1) % 4 } else { (i + 2) % 4 }
-        let b = Batch {}
-        let unit = footprint(glyphs[i], width, depth)
-        let pane = [0x61777du32, 0x779096, 0x4c6069, 0x688188]
-        let wall = [0xc6cecau32, 0xe7e6dd, 0xe7e0d9, 0xc3cacf]
-        // The narrow raised edge of a slab catches the sun at every floor.
-        for j in 0..6u64 {
-            let h = total * j.to_f32() / 6.0
-            let band = if k == 2 { 0.104f32 } else { 0.070 }
-            b.shape(wall[k], at(0.0, h, 0.0).scaled(1.0, band, 1.0), unit)
-            let stop = if j == 5 { total - 0.082 } else { total * (j + 1).to_f32() / 6.0 }
-            b.shape(pane[k], at(0.0, h + band, 0.0).scaled(1.0, stop - h - band, 1.0), unit)
+/// Even steps along a ring, as positions with the outward wall angle.
+priv fn stations(points: [i32], row: Row, shrink: f32, pitch: f32) -> Vec<bloodshot.Transform3D> {
+    let ring = inset(ring_points(points, 1.0), shrink)
+    let out: Vec<bloodshot.Transform3D> = []
+    let carry = 0.0f32
+    for i in 0..ring.len() {
+        let p = ring[i]
+        let q = ring[(i + 1) % ring.len()]
+        let a = v(p.x * row.width, 0.0, -p.y * row.depth)
+        let d = v(q.x * row.width, 0.0, -q.y * row.depth).sub(a)
+        let len = d.length()
+        if len < 0.0001 { continue }
+        let angle = std.f32.atan2(-d.z, d.x)
+        while carry <= len {
+            out.push(bloodshot.Transform3D.at(a.add(d.mul(carry / len))).yaw(angle))
+            carry += pitch
         }
-        facade(mut b, glyphs[i].outer, width, depth, total, k)
-        b.shape(wall[k], at(0.0, total - 0.082, 0.0).scaled(1.0, 0.115, 1.0), unit)
-        b.shape(0x411e25, at(0.0, total + 0.033, 0.0).scaled(1.0, 0.060, 1.0), unit)
-        b.shape(LACQUER, at(0.0, total + 0.093, 0.0).scaled(1.0, 0.065, 1.0), unit)
-        if !second && i == 2 {
-            island_lake(mut city, mut g, mut b, v(0.969 * width, total + 0.124, -0.495 * depth), front)
-        }
-        // Each roof reaches the top of its stroke on a percussion hit.
-        let cue = if second { 7.92 + i.to_f32() * 0.179 - 0.267 } else { 6.49 + i.to_f32() * 0.358 - 0.303 }
-        let duration = if second { 0.452f32 } else { 0.541 }
-        city.place(b.bake(mut g), at(0.0, 0.075, front), Motion { kind: .Tower { height: total + 0.28, duration }, start: cue })
+        carry -= len
+    }
+    out
+}
+
+priv fn cross(mut hits: Vec<f32>, ring: [i32], level: f32, upright: bool) {
+    let n = ring.len / 2
+    for i in 0..n {
+        let j = (i + 1) % n
+        let a = v(ring[i * 2].to_f32() * 0.001, ring[i * 2 + 1].to_f32() * 0.001, 0.0)
+        let b = v(ring[j * 2].to_f32() * 0.001, ring[j * 2 + 1].to_f32() * 0.001, 0.0)
+        let u = if upright { a.x } else { a.y }
+        let w = if upright { b.x } else { b.y }
+        if (u < level) == (w < level) { continue }
+        let k = (level - u) / (w - u)
+        hits.push(if upright { a.y + (b.y - a.y) * k } else { a.x + (b.x - a.x) * k })
     }
 }
 
-pub fn title_district(mut city: City, mut g: bloodshot.Geometry3D) {
+/// Where a straight line runs through the ink. Consecutive pairs bound each stretch.
+priv fn crossings(glyph: Glyph, level: f32, upright: bool) -> Vec<f32> {
+    let hits: Vec<f32> = []
+    cross(mut hits, glyph.outer, level, upright)
+    for j in 0..glyph.holes.len() { cross(mut hits, glyph.holes[j], level, upright) }
+    for i in 1..hits.len() {
+        let j = i
+        while j > 0 && hits[j - 1] > hits[j] {
+            let swap = hits[j]
+            hits[j] = hits[j - 1]
+            hits[j - 1] = swap
+            j -= 1
+        }
+    }
+    hits
+}
+
+/// The white waffle deck that tops the shell at every height until the red arrives.
+priv fn waffle(mut b: Batch, glyph: Glyph, row: Row, y: f32) {
+    let white = 0xf4f3ecu32
+    let cell = 0.197f32
+    for k in 1..60u64 {
+        let z = cell * k.to_f32()
+        if z >= row.depth { break }
+        let h = crossings(glyph, z / row.depth, false)
+        for i in 0..(h.len() / 2) {
+            let l = h[i * 2] * row.width + 0.03
+            let r = h[i * 2 + 1] * row.width - 0.03
+            if r - l > 0.05 { b.box(white, v((l + r) * 0.5, y, -z), v(r - l, 0.046, 0.031)) }
+        }
+    }
+    for k in 0..90u64 {
+        let x = cell * (k.to_f32() - 44.5)
+        let h = crossings(glyph, x / row.width, true)
+        for i in 0..(h.len() / 2) {
+            let l = h[i * 2] * row.depth + 0.03
+            let r = h[i * 2 + 1] * row.depth - 0.03
+            if r - l > 0.05 { b.box(white, v(x, y, -(l + r) * 0.5), v(0.031, 0.046, r - l)) }
+        }
+    }
+    kerb(mut b, glyph.outer, row, white, y + 0.008)
+    for j in 0..glyph.holes.len() { kerb(mut b, glyph.holes[j], row, white, y + 0.008) }
+}
+
+priv fn kerb(mut b: Batch, ring: [i32], row: Row, paint: u32, y: f32) {
+    let n = ring.len / 2
+    for i in 0..n {
+        let j = (i + 1) % n
+        let p = v(ring[i * 2].to_f32() * 0.001 * row.width, y, -ring[i * 2 + 1].to_f32() * 0.001 * row.depth)
+        let q = v(ring[j * 2].to_f32() * 0.001 * row.width, y, -ring[j * 2 + 1].to_f32() * 0.001 * row.depth)
+        let d = q.sub(p)
+        b.block(paint, bloodshot.Transform3D.at(p.add(q).mul(0.5)).yaw(std.f32.atan2(-d.z, d.x)), v(d.length() + 0.03, 0.06, 0.047))
+    }
+}
+
+/// Bare concrete: slabs, dark open floors, columns and the waffle deck. The
+/// finished walls slide up around it later, so everything sits just inside them.
+priv fn shell(glyph: Glyph, row: Row) -> Batch {
+    let b = Batch {}
+    let slab = footprint(glyph, row, 0.0115)
+    let dark = footprint(glyph, row, 0.043)
+    let step = row.total / STOREYS.to_f32()
+    for j in 0..STOREYS {
+        let h = step * j.to_f32()
+        b.shape(if j % 2 == 0 { 0x7d8586 } else { 0x8b9190 }, at(0.0, h, 0.0).scaled(1.0, 0.074, 1.0), slab)
+        b.shape(0x33393d, at(0.0, h + 0.074, 0.0).scaled(1.0, step - 0.074, 1.0), dark)
+    }
+    for p in stations(glyph.outer, row, 0.02, 0.287) {
+        b.block(0x989e9c, bloodshot.Transform3D.compose(p, at(0.0, row.total * 0.5, 0.0)), v(0.048, row.total, 0.04))
+    }
+    b.shape(0x2a3033, at(0.0, row.total - 0.02, 0.0).scaled(1.0, 0.03, 1.0), slab)
+    waffle(mut b, glyph, row, row.total + 0.03)
+    b
+}
+
+/// Reinforcing bars, pallets and the roof crew. They leave before the red deck closes.
+priv fn loose(glyph: Glyph, row: Row, grove: Grove, seed: u64) -> Batch {
+    let b = Batch {}
+    let y = row.total
+    let posts = stations(glyph.outer, row, 0.026, 0.231)
+    for i in 0..posts.len() {
+        let p = posts[i].origin
+        let h = 0.17 + 0.19 * chance(i, seed)
+        b.tube(0x24292d, p.add(v(0.0, y - 0.1, 0.0)), p.add(v(0.0, y + h, 0.0)), 0.0125)
+        if i % 7 == 3 { b.tube(0xc9702e, p.add(v(0.0, y + h, 0.0)), p.add(v(0.0, y + h + 0.03, 0.0)), 0.02) }
+    }
+    let inner = stations(glyph.outer, row, 0.085, 0.61)
+    for i in 0..inner.len() {
+        let q = bloodshot.Transform3D.compose(inner[i], at(0.0, y + 0.05, 0.0))
+        let pick = (i * 5 + seed) % 6
+        if pick == 0 { b.block(0x15191c, bloodshot.Transform3D.compose(q, at(0.0, 0.10, 0.0)), v(0.25, 0.2, 0.17)) }
+        else if pick == 1 { b.block(0xb98a4f, bloodshot.Transform3D.compose(q, at(0.0, 0.05, 0.0)), v(0.29, 0.1, 0.16)) }
+        else if pick == 3 { builder(mut b, grove, q, i + seed) }
+    }
+    b
+}
+
+/// The finished block: glass, sun-catching slab edges and a dark parapet.
+priv fn block_of(glyph: Glyph, row: Row, k: u64) -> Batch {
+    let b = Batch {}
+    let unit = footprint(glyph, row, 0.0)
+    let total = row.total
+    let pane = [0x61777du32, 0x779096, 0x4c6069, 0x688188]
+    let wall = [0xc6cecau32, 0xe7e6dd, 0xe7e0d9, 0xc3cacf]
+    for j in 0..STOREYS {
+        let h = total * j.to_f32() / STOREYS.to_f32()
+        let band = if k == 2 { 0.104f32 } else { 0.070 }
+        b.shape(wall[k], at(0.0, h, 0.0).scaled(1.0, band, 1.0), unit)
+        let stop = if j == STOREYS - 1 { total - 0.082 } else { total * (j + 1).to_f32() / STOREYS.to_f32() }
+        b.shape(pane[k], at(0.0, h + band, 0.0).scaled(1.0, stop - h - band, 1.0), unit)
+    }
+    facade(mut b, glyph.outer, row, k)
+    b.shape(wall[k], at(0.0, total - 0.082, 0.0).scaled(1.0, 0.115, 1.0), unit)
+    b
+}
+
+/// The shell starts climbing at this second, one letter per beat.
+pub fn dig_time(second: bool, i: u64) -> f32 {
+    if second { 5.36 + 0.3555 * i.to_f32() } else { 3.938 + 0.3555 * i.to_f32() }
+}
+
+/// The drum hits that turn each letter red.
+pub fn roof_hit(second: bool, i: u64) -> f32 {
+    if second { 7.92 + 0.179 * i.to_f32() } else { 6.49 + 0.358 * i.to_f32() }
+}
+
+/// Walls and roof set off early enough to break through the waffle on the hit.
+pub fn roof_time(second: bool, i: u64) -> f32 { roof_hit(second, i) - if second { 0.402 } else { 0.482 } }
+
+pub fn roof_duration(second: bool) -> f32 { if second { 0.452 } else { 0.541 } }
+
+priv fn row_of(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove, glyphs: [Glyph], row: Row, second: bool) {
+    for i in 0..glyphs.len {
+        let k = if second { (i + 1) % 4 } else { (i + 2) % 4 }
+        let place = at(0.0, 0.075, row.front)
+        // The shell climbs a storey on every half beat, letter after letter.
+        let dig = dig_time(second, i)
+        let cue = roof_time(second, i)
+        let duration = roof_duration(second)
+        let raw = shell(glyphs[i], row)
+        city.place(raw.bake(mut g), place, Motion { kind: .Climb { height: row.total + 0.115, beat: STOREY_BEAT }, start: dig })
+        let gear = loose(glyphs[i], row, grove, i * 7 + if second { 31 } else { 5 })
+        city.place(gear.bake(mut g), place,
+            Motion { kind: .Crew { height: row.total + 0.47, beat: STOREY_BEAT, leave: cue - 0.05 }, start: dig })
+        let body = block_of(glyphs[i], row, k)
+        if !second && i == 2 {
+            island_lake(mut city, mut g, mut body, row, v(0.969 * row.width, row.total + 0.124, -0.495 * row.depth))
+        }
+        city.place(body.bake(mut g), place, Motion { kind: .Tower { height: row.total + 0.28, duration }, start: cue })
+        // The red deck tips up through the waffle, one side first, and lies flat.
+        let deck = Batch {}
+        let unit = footprint(glyphs[i], row, 0.0)
+        let ring = ring_points(glyphs[i].outer, row.width)
+        let lo = 99.0f32
+        let hi = -99.0f32
+        for j in 0..ring.len() { lo = std.f32.min(lo, ring[j].x); hi = std.f32.max(hi, ring[j].x) }
+        let mid = 0.5 * (lo + hi)
+        deck.shape(0x411e25, at(-mid, row.total + 0.033, 0.0).scaled(1.0, 0.060, 1.0), unit)
+        deck.shape(LACQUER, at(-mid, row.total + 0.093, 0.0).scaled(1.0, 0.065, 1.0), unit)
+        city.place(deck.bake(mut g), bloodshot.Transform3D.compose(place, at(mid, 0.0, 0.0)),
+            Motion { kind: .Lid { height: row.total + 0.28, duration, tilt: LID_TILT }, start: cue + LID_DELAY })
+    }
+}
+
+/// The outline of S L O / T E C H, chalked on the ground for the diggers.
+pub fn chalk(mut b: Batch) {
+    let words = [sign_slo(), sign_tech()]
+    let rows = [SLO, TECH]
+    for w in 0..2u64 {
+        for i in 0..words[w].len() {
+            let part = Batch {}
+            kerb(mut part, words[w][i].outer, rows[w], 0xe9e4d4, 0.0)
+            b.settle(part, at(0.0, 0.044, rows[w].front).scaled(1.0, 0.4, 1.0))
+        }
+    }
+}
+
+pub fn title_district(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove) {
     let top = sign_slo()
     // Widen the existing counter just enough to contain the island.
     let ring = top[2].holes[0].clone()
@@ -78,8 +293,8 @@ pub fn title_district(mut city: City, mut g: bloodshot.Geometry3D) {
         ring[i * 2 + 1] = 495 + (ring[i * 2 + 1] - 495) * 111 / 100
     }
     top[2].holes[0] = move ring
-    row(mut city, mut g, top, false)
-    row(mut city, mut g, sign_tech(), true)
+    row_of(mut city, mut g, grove, top, SLO, false)
+    row_of(mut city, mut g, grove, sign_tech(), TECH, true)
 }
 
 /// The island, church and boat share the opening inside the first row's O.
@@ -116,7 +331,7 @@ priv fn chapel(mut b: Batch, p: bloodshot.V3, size: f32, wide: bool) {
     }
 }
 
-priv fn island(mut b: Batch) {
+pub fn island(mut b: Batch) {
     let rounded = bloodshot.Mesh3D.icosphere(1.0, 2u32).creased_normals(3.0)
     b.shape(0xdbce9a, at(0.0, -0.087, 0.0).scaled(0.637, 0.168, 0.433), rounded)
     b.shape(0x80a540, at(-0.014, -0.006, -0.018).scaled(0.575, 0.183, 0.389), rounded)
@@ -156,17 +371,19 @@ priv fn canopy_boat(mut b: Batch, pose: bloodshot.Transform3D) {
     }
 }
 
-priv fn island_lake(mut city: City, mut g: bloodshot.Geometry3D, mut roof: Batch, p: bloodshot.V3, front: f32) {
-    roof.shape(0x009cbd, bloodshot.Transform3D.at(p.sub(v(0.0, 0.028, 0.0))).scaled(1.268, 1.0, 0.984), post(1.0, 1.0, 0.028))
+priv fn island_lake(mut city: City, mut g: bloodshot.Geometry3D, mut roof: Batch, row: Row, p: bloodshot.V3) {
+    let kx = row.width / 3.66
+    let kz = row.depth / 2.59
+    roof.shape(0x009cbd, bloodshot.Transform3D.at(p.sub(v(0.0, 0.028, 0.0))).scaled(1.268 * kx, 1.0, 0.984 * kz), post(1.0, 1.0, 0.028))
     for i in 0..43u64 {
         let a = i.to_f32() * 2.399963
         let r = 0.651 + chance(i, 49) * 0.26
-        let q = p.add(v(1.08 * std.f32.cos(a) * r, 0.003, 0.807 * std.f32.sin(a) * r))
+        let q = p.add(v(1.08 * kx * std.f32.cos(a) * r, 0.003, 0.807 * kz * std.f32.sin(a) * r))
         roof.box(if i % 3 == 0 { 0xa2e9dd } else { 0x3dcbd1 }, q, v(0.037 + 0.081 * chance(i, 19), 0.004, 0.013))
     }
-    canopy_boat(mut roof, bloodshot.Transform3D.at(p.add(v(-0.667, 0.021, 0.37))).yaw(-0.2))
+    canopy_boat(mut roof, bloodshot.Transform3D.at(p.add(v(-0.667 * kx, 0.021, 0.37 * kz))).yaw(-0.2))
     let small = Batch {}
     island(mut small)
-    city.place(small.bake(mut g), bloodshot.Transform3D.at(p.add(v(0.0, 0.075, front))),
+    city.place(small.bake(mut g), bloodshot.Transform3D.at(p.add(v(0.0, 0.075, row.front))),
         Motion { kind: .Rise { height: 1.075 }, start: 7.319 })
 }

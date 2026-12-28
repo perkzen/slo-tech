@@ -1,0 +1,135 @@
+/// The companies that keep everything else running: power, code, security and
+/// the bus that comes in two minutes.
+namespace bloodshot.slotech
+
+/// n·gen stores power. Its battery stands where the heating plant had a chimney
+/// and charges for as long as the film plays. It is full when the title is.
+priv fn battery(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let p = at(-16.72, 0.046, -2.52)
+    let green = 0x44d62cu32
+    b.shape(0xc9cfd2, p, puck(0.68, 0.10, 0.03))
+    b.shape(0xe8ecee, bloodshot.Transform3D.compose(p, at(0.0, 0.09, 0.0)), puck(0.54, 2.66, 0.07))
+    b.shape(green, bloodshot.Transform3D.compose(p, at(0.0, 2.40, 0.0)), puck(0.552, 0.25, 0.02))
+    b.shape(green, bloodshot.Transform3D.compose(p, at(0.0, 0.20, 0.0)), puck(0.552, 0.08, 0.02))
+    b.shape(METAL, bloodshot.Transform3D.compose(p, at(0.0, 2.74, 0.0)), puck(0.22, 0.20, 0.05))
+    let face = p.yaw(0.62)
+    fascia(mut b, inlay(mut g, "ngen")?, 0x041c2c, bloodshot.Transform3D.compose(face, at(0.0, 1.95, 0.60)), 1.76, 0.88, 1.47)
+    // The gauge sits in a dark slot with four notches across it.
+    let slot = bloodshot.Transform3D.compose(face, at(0.0, 0.36, 0.50))
+    b.shape(0x14202a, bloodshot.Transform3D.compose(slot, at(0.0, 0.53, 0.0)), slab(0.46, 1.18, 0.13, 0.05))
+    let fill = Kit {}
+    fill.put(mut g, slab(0.30, 1.04, 0.05, 0.02), at(0.0, 0.52, 0.0), glow(0.35, 2.6, 0.28))
+    city.place(move fill, bloodshot.Transform3D.compose(slot, at(0.0, 0.01, 0.062)), Motion { kind: .Charge { full: 8.457 } })
+    for i in 1..5u64 { b.block(0x14202a, bloodshot.Transform3D.compose(slot, at(0.0, 0.01 + 0.208 * i.to_f32(), 0.085)), v(0.32, 0.026, 0.02)) }
+}
+
+/// SRC ships from src/ to dist/. The build step is a cable car.
+priv fn pipeline(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let base = v(-9.12, 1.27, -12.52)
+    b.box(0xa9aca6, base.add(v(0.0, -0.62, 0.03)), v(2.34, 1.26, 1.28))
+    b.box(0xd8d5ca, base.add(v(0.0, -0.01, 0.10)), v(2.5, 0.05, 1.5))
+    let roof = b.studio(mut g, "src", base, Office { w: 2.12, d: 1.1, floors: 2, wall: 0xf4f1e8, pane: 0x2f6ea8, style: 2, plant: false }, Plaque { height: 0.98, margin: 0.27, lift: 0.02 })?
+    let label = bloodshot.Transform3D.at(roof.add(v(0.66, 0.0, -0.36))).yaw(0.3)
+    b.posts(label, 0.92, 0.52)
+    b.board(INK, bloodshot.Transform3D.compose(label, at(0.0, 0.72, 0.0)), 1.0, 0.42)
+    b.word(0x7dff9a, bloodshot.Transform3D.compose(label, at(0.0, 0.59, 0.047)), text("src/"), 0.26)
+    let top = v(-11.12, 3.42, -14.98)
+    b.box(0x8a5a33, top.add(v(0.0, 0.24, 0.0)), v(0.78, 0.50, 0.55))
+    b.shape(0xb5392c, bloodshot.Transform3D.at(top.add(v(0.0, 0.48, 0.0))), gable(0.96, 0.30, 0.68))
+    let plate = bloodshot.Transform3D.at(top.add(v(-0.10, 0.25, 0.36))).yaw(0.3)
+    b.board(INK, plate, 1.12, 0.42)
+    b.word(0x7dff9a, bloodshot.Transform3D.compose(plate, at(0.0, -0.13, 0.047)), text("dist/"), 0.26)
+    // Two ropes round one wheel at each end, and two cabins that pass halfway.
+    let from = roof.add(v(-0.30, 0.62, -0.42))
+    let to = top.add(v(0.74, 0.62, 0.20))
+    let span = to.sub(from)
+    let aside = v(-span.z, 0.0, span.x).unit().mul(0.17)
+    for end in [from, to] {
+        b.shape(0x3f4d57, bloodshot.Transform3D.at(end), puck(0.18, 0.05, 0.012))
+        b.tube(METAL, end.sub(v(0.0, 0.95, 0.0)), end, 0.045)
+    }
+    for i in 0..2u64 {
+        let a = from.add(aside.mul(2.0 * i.to_f32() - 1.0))
+        b.tube(INK, a, a.add(span), 0.012)
+        let cabin = Batch {}
+        cabin.tube(INK, v(0.0, 0.0, 0.0), v(0.0, -0.16, 0.0), 0.014)
+        cabin.shape(0x00a4e4, at(0.0, -0.31, 0.0), slab(0.36, 0.31, 0.27, 0.05))
+        cabin.box(DARK_GLASS, v(0.0, -0.27, 0.0), v(0.30, 0.12, 0.285))
+        cabin.box(DARK_GLASS, v(0.0, -0.27, 0.0), v(0.375, 0.12, 0.20))
+        city.place(cabin.bake(mut g), bloodshot.Transform3D.at(a), Motion { kind: .Shuttle { span, period: 4.266, phase: 0.12 + 0.5 * i.to_f32() } })
+    }
+    for i in 0..4u64 { grove.person(mut b, base.add(v(-0.9 + 0.55 * i.to_f32(), 0.02, 0.72)), 31 * i + 5) }
+}
+
+/// A gift for the castle. It rattles when you push it.
+priv fn wooden_horse(mut b: Batch, grove: Grove, p: bloodshot.Transform3D) {
+    let oak = 0xb9793fu32
+    let dark = 0x7d4a22u32
+    b.block(dark, bloodshot.Transform3D.compose(p, at(0.0, 0.19, 0.0)), v(1.18, 0.08, 0.54))
+    for x in [-0.42f32, 0.42] {
+        for s in [-1.0f32, 1.0] { b.shape(0x5d3519, bloodshot.Transform3D.compose(p, at(x, 0.14, 0.27 * s + 0.03)).pitch(HALF_PI), puck(0.14, 0.06, 0.012)) }
+    }
+    for x in [-0.33f32, 0.33] {
+        for s in [-1.0f32, 1.0] { b.block(oak, bloodshot.Transform3D.compose(p, at(x, 0.43, 0.13 * s)), v(0.12, 0.44, 0.10)) }
+    }
+    b.shape(oak, bloodshot.Transform3D.compose(p, at(0.0, 0.80, 0.0)), slab(0.98, 0.42, 0.40, 0.09))
+    for i in 0..3u64 { b.block(dark, bloodshot.Transform3D.compose(p, at(0.0, 0.70 + 0.10 * i.to_f32(), 0.201)), v(0.90, 0.014, 0.012)) }
+    let neck = bloodshot.Transform3D.compose(p, at(0.46, 1.12, 0.0).rotated_about(v(0.0, 0.0, 1.0), -0.42))
+    b.shape(oak, neck, slab(0.27, 0.62, 0.22, 0.05))
+    for i in 0..5u64 { b.block(dark, bloodshot.Transform3D.compose(neck, at(-0.15, -0.20 + 0.115 * i.to_f32(), 0.0)), v(0.09, 0.09, 0.10)) }
+    let head = bloodshot.Transform3D.compose(p, at(0.70, 1.37, 0.0).rotated_about(v(0.0, 0.0, 1.0), -0.50))
+    b.shape(oak, head, slab(0.46, 0.21, 0.19, 0.05))
+    b.block(INK, bloodshot.Transform3D.compose(head, at(-0.04, 0.03, 0.095)), v(0.05, 0.05, 0.012))
+    for s in [-1.0f32, 1.0] { b.block(dark, bloodshot.Transform3D.compose(head, at(-0.17, 0.15, 0.055 * s)), v(0.05, 0.13, 0.04)) }
+    b.block(dark, bloodshot.Transform3D.compose(p, at(-0.56, 0.78, 0.0).rotated_about(v(0.0, 0.0, 1.0), -0.35)), v(0.09, 0.50, 0.10))
+    // A ribbon, a hatch and somebody who swears it is a routine test.
+    b.shape(0xe0202c, bloodshot.Transform3D.compose(p, at(0.20, 0.80, 0.0)), slab(0.10, 0.44, 0.42, 0.03))
+    for s in [-1.0f32, 1.0] { b.shape(0xe0202c, bloodshot.Transform3D.compose(p, at(0.20 + 0.10 * s, 1.07, 0.02).rotated_about(v(0.0, 0.0, 1.0), 0.45 * s)).scaled(0.12, 0.06, 0.05), grove.crown) }
+    b.block(0x1b1512, bloodshot.Transform3D.compose(p, at(-0.17, 0.81, 0.203)), v(0.25, 0.25, 0.014))
+    b.block(dark, bloodshot.Transform3D.compose(p, at(-0.17, 0.60, 0.29)).pitch(0.95), v(0.25, 0.02, 0.24))
+    grove.figure(mut b, bloodshot.Transform3D.compose(p, at(-0.17, 0.66, 0.20)).scaled(1.25, 1.25, 1.25), 0x1c1f24, 0x1c1f24)
+}
+
+/// Viris breaks into places for a living, with permission. The castle hired it.
+priv fn fortress(mut b: Batch, mut g: bloodshot.Geometry3D, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let sign = at(5.02, 1.74, -6.32).yaw(0.108)
+    fascia(mut b, inlay(mut g, "viris")?, 0x14191b, sign, 2.66, 0.84, 2.30)
+    b.block(0x5fb346, bloodshot.Transform3D.compose(sign, at(0.0, -0.455, 0.0)), v(2.60, 0.05, 0.11))
+    wooden_horse(mut b, grove, at(6.44, 0.05, -5.42).yaw(3.55).scaled(0.90, 0.90, 0.90))
+}
+
+pub fn bus_stop_frame() -> bloodshot.Transform3D { at(6.0, 0.05, 2.98).yaw(0.5) }
+
+/// Ridango bought its real-time passenger information in Slovenia. The board
+/// says two minutes. For one hopeful second it says one.
+priv fn bus_stop(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let navy = 0x0c1c34u32
+    let p = bus_stop_frame()
+    b.block(0x9aa3a8, bloodshot.Transform3D.compose(p, at(0.0, 0.045, 0.10)), v(2.36, 0.09, 0.62))
+    b.block(navy, bloodshot.Transform3D.compose(p, at(0.0, 0.98, -0.16)), v(2.28, 1.88, 0.12))
+    b.board(0xe6f4fa, bloodshot.Transform3D.compose(p, at(0.0, 0.79, -0.09)), 2.14, 1.36)
+    pocket_map(mut b, mut g, bloodshot.Transform3D.compose(p, at(0.0, 0.78, -0.05)), 1.96)?
+    fascia(mut b, inlay(mut g, "ridango")?, navy, bloodshot.Transform3D.compose(p, at(0.0, 1.98, -0.03)), 2.50, 0.38, 2.20)
+    // The display swaps two lines of amber text.
+    let screen = bloodshot.Transform3D.compose(p, at(0.0, 1.63, -0.06))
+    b.board(INK, screen, 2.20, 0.29)
+    let amber = 0xffb21eu32
+    let route = "6 ČRNUČE"
+    b.word(amber, bloodshot.Transform3D.compose(screen, at(-0.40, -0.082, 0.047)), text(route), 0.165)
+    let change = [0.0f32, 5.764, 7.206, 60.0]
+    let wait = ["2 min", "1 min", "2 min"]
+    for i in 0..3u64 {
+        let line = Batch {}
+        line.word(amber, bloodshot.Transform3D {}, text(wait[i]), 0.165)
+        city.place(line.bake(mut g), bloodshot.Transform3D.compose(screen, at(0.70, -0.082, 0.047)), Motion { kind: .Shown { hide: change[i + 1] }, start: change[i] })
+    }
+    let coats = [0x2f6fd0u32, 0xe8372c, 0xffc629]
+    for i in 0..3u64 { grove.figure(mut b, bloodshot.Transform3D.compose(p, at(0.32 + 0.3 * i.to_f32(), 0.09, 0.24)).yaw(0.4 * i.to_f32() - 0.3).scaled(1.6, 1.6, 1.6), coats[i], 0x3b2c26) }
+}
+
+pub fn utilities(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    battery(mut city, mut g, mut b)?
+    pipeline(mut city, mut g, mut b, grove)?
+    fortress(mut b, mut g, grove)?
+    bus_stop(mut city, mut g, mut b, grove)?
+}

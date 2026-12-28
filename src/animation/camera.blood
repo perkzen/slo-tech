@@ -9,10 +9,10 @@ priv fn tracking(t: f32) -> bloodshot.Camera3D {
     let push = bloodshot.ease_at(bloodshot.Ease.Bezier { x1: 0.48, y1: 0.01, x2: 0.42, y2: 1.0 }, narrow(t, 4.77, 9.82))
     let river = std.f32.sin(3.141593 * u)
     let west = 1.0 - u
-    let aim = v(-19.42 * west + 0.362 * push, 1.08 + 0.284 * west + 0.046 * turn + 0.272 * push, 5.12 * west + 1.09 * river + 0.435 * push)
+    let aim = v(-19.42 * west + 0.25 * u + 0.362 * push, 1.08 + 1.58 * west + 0.046 * turn + 0.272 * push, 5.12 * west + 1.09 * river - 0.2 * u + 0.435 * push)
     let angle = 0.734 - 0.12 * turn
     let above = 0.537 + 0.054 * turn - 0.026 * river
-    let span = 23.32 + 3.31 * west + 1.374 * river + 0.02 * turn + 0.046 * push
+    let span = 25.38 + 4.72 * west + 1.5 * river
     let distance = 128.0f32
     let dir = v(std.f32.sin(angle) * std.f32.cos(above), std.f32.sin(above), std.f32.cos(angle) * std.f32.cos(above))
     let lens = bloodshot.Camera3D.photograph(aim.add(dir.mul(distance)), aim, distance, span * 0.5625, distance - 2.84 * push, 0.0)
@@ -22,14 +22,14 @@ priv fn tracking(t: f32) -> bloodshot.Camera3D {
 pub fn camera(t: f32, r: FilmWorld) -> bloodshot.Camera3D {
     if r.shot is .Portrait { return feeder_lens() }
     if r.shot is .Poster {
-        let aim = v(-6.526, 0.762, 5.538)
+        let aim = v(-8.02, 3.62, 3.88)
         let eye = aim.add(v(0.512, 0.522, 0.682).unit().mul(239.0))
-        return bloodshot.Camera3D.photograph(eye, aim, 239.0, 21.734, 239.0, 0.0)
+        return bloodshot.Camera3D.photograph(eye, aim, 239.0, 23.9, 239.0, 0.0)
     }
     if r.shot is .Panorama {
-        let aim = v(-5.71, 1.36, 3.54)
+        let aim = v(-8.02, 3.62, 3.88)
         let eye = aim.add(v(0.512, 0.522, 0.682).unit().mul(239.0))
-        return bloodshot.Camera3D.photograph(eye, aim, 239.0, 17.60, 239.0, 0.0)
+        return bloodshot.Camera3D.photograph(eye, aim, 239.0, 26.0, 239.0, 0.0)
     }
     tracking(t)
 }

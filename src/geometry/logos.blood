@@ -18,7 +18,11 @@ pub struct Marks {
 }
 
 pub fn inlay(mut g: bloodshot.Geometry3D, name: str) -> Kit needs { std.sys.Fs } fails { bloodshot.Error } {
-    let path = "assets/logos/$name.glb"
+    load_model(mut g, "assets/logos/$name.glb")?
+}
+
+/// Any self-contained model whose picture carries its colour.
+pub fn load_model(mut g: bloodshot.Geometry3D, path: str) -> Kit needs { std.sys.Fs } fails { bloodshot.Error } {
     let bytes = try { std.sys.Fs.read(path)? } catch {
         std.sys.IoError { .. } => fail bloodshot.err(bloodshot.ErrorKind.Io, "cannot read $path")
     }

@@ -85,7 +85,7 @@ priv fn radio(mut city: City, mut g: bloodshot.Geometry3D, marks: Marks) {
 
 priv fn garden(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove, marks: Marks) fails { bloodshot.Error } {
     let base = v(3.12, 0.044, 5.98)
-    b.pad(0x6ba634, base, v(5.89, 0.033, 1.919), 0.23)
+    b.pad(0x6ba634, v(2.44, 0.044, 5.98), v(4.55, 0.033, 1.919), 0.23)
     let hub = Office { w: 3.49, d: 1.30, floors: 2, pane: 0x528e85, wall: PAPER, style: 2, plant: false }
     b.office(base.add(v(-0.38, 0.036, 0.0)), hub)
     let h = hub.height() + 0.08
@@ -94,9 +94,6 @@ priv fn garden(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove:
     b.logo(marks.moohero, at(2.74, 0.553, 6.956), 2.963, 0.045)
     city.place(cow(mut g)?, at(2.13, h + 0.05, 6.01).yaw(-0.542).scaled(1.05, 1.05, 1.05), Motion { kind: .Pop, start: 4.14 })
     city.place(trophy(mut g), at(3.86, h + 0.045, 5.98).yaw(0.41).scaled(1.33, 1.33, 1.33), Motion { kind: .Pop, start: 4.71 })
-    for i in 0..8u64 {
-        grove.tree(mut b, v(4.99 + 1.45 * chance(i, 39), 0.078, 5.29 + 1.36 * chance(i, 153)), 0.68 + chance(i, 49) * 0.34, 17 + 3 * i)
-    }
 }
 
 pub fn river_clubs(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove, marks: Marks) fails { bloodshot.Error } {

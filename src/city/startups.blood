@@ -1,8 +1,8 @@
-/// Startup offices take turns on the title plot, or line the south bank in the poster.
+/// The AI studios. Each has one rooftop idea of its own.
 namespace bloodshot.slotech
 
-/// A hinged slate shuts on the snare. Its hinge shares the parcel's lift.
-priv fn slate(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, top: f32, frame: bloodshot.Transform3D, exit_at: f32) {
+/// A hinged slate shuts on the snare.
+priv fn slate(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, top: f32, frame: bloodshot.Transform3D) {
     let pose = at(-0.097, top, -0.128).yaw(0.35).scaled(0.903, 0.903, 0.903)
     b.block(INK, bloodshot.Transform3D.compose(pose, at(0.0, 0.402, 0.0)), v(1.47, 0.79, 0.142))
     b.block(0xdb2777, bloodshot.Transform3D.compose(pose, at(0.0, 0.095, 0.09)), v(1.468, 0.16, 0.045))
@@ -20,11 +20,11 @@ priv fn slate(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, top: f3
         bloodshot.Mesh3D.extrude_polygon(icon, [], bloodshot.ExtrudeOptions { depth: 0.031 }))
     let hinge = bloodshot.Transform3D.compose(pose, at(-0.735, 0.822, 0.0))
     lid.tube(0xff9ecf, v(0.047, -0.019, -0.091), v(0.047, -0.019, 0.102), 0.067)
-    city.place(lid.bake(mut g), bloodshot.Transform3D.compose(frame, hinge), Motion { kind: .Clap { drop: 5.46 }, start: exit_at })
+    city.place(lid.bake(mut g), bloodshot.Transform3D.compose(frame, hinge), Motion { kind: .Clap })
 }
 
 /// Dots sampled along contour lines rise into a three-peaked mountain.
-priv fn survey(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, top: f32, frame: bloodshot.Transform3D, exit_at: f32) {
+priv fn survey(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, top: f32, frame: bloodshot.Transform3D) {
     b.pad(0x144fb7, v(0.0, top, -0.293), v(2.42, 0.073, 1.49), 0.114)
     let dot = bloodshot.Mesh3D.icosphere(1.0, 1u32)
     let shades = [0x00c5e0u32, 0x59e5ff, 0xb7ecf7, 0xffffff]
@@ -45,43 +45,79 @@ priv fn survey(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, top: f
         }
         let base = at(0.0, top + 0.056, -0.296).yaw(0.293)
         city.place(cloud.bake(mut g), bloodshot.Transform3D.compose(frame, base),
-            Motion { kind: .Summit { scan_start: 4.61 + layer.to_f32() * 0.102 }, start: exit_at })
+            Motion { kind: .Summit { scan_start: 0.62 + layer.to_f32() * 0.142 } })
     }
 }
 
-pub fn residency(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove, id: u64, frame: bloodshot.Transform3D, exit_at: f32) needs { std.sys.Fs } fails { bloodshot.Error } {
-    let site = Batch {}
-    let back = id < 4
-    let floors = if id == 0 { 7u64 } else if id == 1 { 6u64 } else if id == 5 { 3u64 } else { 4u64 }
-    let wall = if id == 0 { 0x726f9du32 } else if id == 1 { 0xdfbbbf } else if id == 5 { 0x4b6269 } else { 0xf6f5ee }
-    let extra = if city.poster && !back { 1u64 } else { 0u64 }
-    let o = Office { w: 2.678, d: 1.905, floors: floors + extra, style: id % 5, pane: if back { GLASS } else { DARK_GLASS }, wall, plant: false }
-    let h = o.height() + 0.013
-    site.office(v(0.0, 0.009, -0.183), o)
-    for i in 0..8u64 {
-        grove.person(mut site, v(-1.178 + i.to_f32() * 0.324, 0.019, 1.162 + 0.127 * chance(i, id)), i * 19 + 7 * id)
+/// One studio with its sign turned toward the camera. Rooftop props use the same frame.
+priv fn tenancy(mut b: Batch, mut g: bloodshot.Geometry3D, grove: Grove, name: str, office: Office, board: u32, size: bloodshot.V3, seed: u64) -> f32 needs { std.sys.Fs } fails { bloodshot.Error } {
+    let h = office.height() + 0.013
+    b.office(v(0.0, 0.009, 0.0), office)
+    fascia(mut b, inlay(mut g, name)?, board, at(0.024, h - 0.026, office.d * 0.5 + 0.189).yaw(0.125), size.x, size.y, size.z)
+    for i in 0..6u64 {
+        grove.person(mut b, v(-0.98 + i.to_f32() * 0.36, 0.019, office.d * 0.5 + 0.34 + 0.1 * chance(i, seed)), i * 19 + 7 * seed)
     }
-    let sign = at(0.024, h - 0.026, 0.958).yaw(0.125)
-    if id == 0 {
-        fascia(mut site, inlay(mut g, "sloai")?, 0xb9bcff, sign, 2.876, 0.984, 2.548)
-        site.plant_room(v(-0.818, h, -0.664), 0.784)
-        site.pad(0xb9bcff, v(0.427, h, -0.151), v(1.377, 0.075, 1.137), 0.159)
-        for i in 0..18u64 {
-            grove.person(mut site, v(-0.138 + chance(i, 230) * 1.131, h + 0.075, -0.614 + chance(81, i) * 0.91), i * 13 + 19)
-        }
-    } else if id == 1 {
-        fascia(mut site, inlay(mut g, "katalist")?, 0xffffff, sign, 2.929, 0.793, 2.704)
-        slate(mut city, mut g, mut site, h, frame, exit_at)
-    } else if id == 5 {
-        fascia(mut site, inlay(mut g, "qlector")?, 0x0e2240, sign, 2.853, 1.049, 2.506)
-        for j in 0..3u64 {
-            let x = -0.858 + j.to_f32() * 0.862
-            site.shape(0x426575, at(x, h, -0.281), gable(0.829, 0.316, 1.389))
-            site.block(LIGHT_GLASS, at(x + 0.19, h + 0.19, -0.272).rotated_about(v(0.0, 0.0, 1.0), -0.65), v(0.415, 0.036, 1.265))
-        }
-    } else {
-        fascia(mut site, inlay(mut g, "flai")?, 0xffffff, sign, 2.412, 1.123, 1.598)
-        survey(mut city, mut g, mut site, h, frame, exit_at)
+    h
+}
+
+/// The AI companies keep their own addresses, spread across the whole shot.
+pub fn ai_offices(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    // Flai scans the mountain that stands right behind its roof.
+    let lab = at(-17.42, 0.046, -9.36)
+    let scan = Batch {}
+    let o = Office { w: 2.78, d: 1.92, floors: 7, style: 1, pane: DARK_GLASS, wall: 0xf6f5ee, plant: false }
+    let top = tenancy(mut scan, mut g, grove, "flai", o, 0xffffff, v(2.412, 1.123, 1.598), 6)?
+    survey(mut city, mut g, mut scan, top, lab)
+    b.settle(scan, lab)
+    // The members' club looks over the finance desks.
+    let club = Batch {}
+    let hall = Office { w: 2.74, d: 1.62, floors: 8, style: 0, pane: GLASS, wall: 0x726f9d, plant: false }
+    let roof = tenancy(mut club, mut g, grove, "sloai", hall, 0xb9bcff, v(2.876, 0.984, 2.548), 0)?
+    club.plant_room(v(-0.838, roof, -0.42), 0.74)
+    club.pad(0xb9bcff, v(0.427, roof, -0.02), v(1.377, 0.075, 1.137), 0.159)
+    for i in 0..18u64 {
+        grove.person(mut club, v(-0.138 + chance(i, 230) * 1.131, roof + 0.075, -0.48 + chance(81, i) * 0.91), i * 13 + 19)
     }
-    city.place(site.town(mut g)?, frame, Motion { kind: .Parcel { depth: 4.93 }, start: exit_at })
+    b.settle(club, at(1.42, 0.046, -9.52))
+    let cut = Batch {}
+    let stage = at(1.62, 0.046, -12.95)
+    let set = Office { w: 2.78, d: 1.9, floors: 7, style: 1, wall: 0xdfbbbf, plant: false }
+    let deck = tenancy(mut cut, mut g, grove, "katalist", set, 0xffffff, v(2.929, 0.793, 2.704), 1)?
+    slate(mut city, mut g, mut cut, deck, stage)
+    b.settle(cut, stage)
+    // Qlector plans the work under a saw-tooth factory roof.
+    let hangar = Batch {}
+    let line = Office { w: 2.678, d: 1.72, floors: 3, style: 0, pane: DARK_GLASS, wall: 0x4b6269, plant: false }
+    let h = tenancy(mut hangar, mut g, grove, "qlector", line, 0x0e2240, v(2.853, 1.049, 2.506), 5)?
+    for j in 0..3u64 {
+        let x = -0.858 + j.to_f32() * 0.862
+        hangar.shape(0x426575, at(x, h, -0.1), gable(0.829, 0.316, 1.389))
+        hangar.block(LIGHT_GLASS, at(x + 0.19, h + 0.19, -0.09).rotated_about(v(0.0, 0.0, 1.0), -0.65), v(0.415, 0.036, 1.265))
+    }
+    b.settle(hangar, at(-5.33, 0.046, 14.72))
+    let bay = Batch {}
+    car_park(mut bay, 78)
+    charge_station(mut bay, mut g)?
+    b.settle(bay, at(9.86, 0.046, -6.36))
+}
+
+priv fn car_park(mut b: Batch, seed: u64) {
+    b.pad(0x606267, v(0.0, 0.012, 0.0), v(2.78, 0.017, 2.58), 0.13)
+    let enamel = [0x568b8au32, 0xc54334, 0x5d75ae, 0xa2c63d, 0xeecf40, 0xf3eddd, 0x252b37]
+    for i in 0..2u64 {
+        let z = -0.835 + i.to_f32() * 1.67
+        for j in 0..8u64 {
+            let x = -1.20 + j.to_f32() * 0.344
+            b.box(PAPER, v(x, 0.030, z), v(0.014, 0.005, 0.618))
+            if j == 7 || chance(j * 3, seed + i) < 0.34 { continue }
+            let c = enamel[(i * 4 + seed + j) % 7]
+            b.box(INK, v(x + 0.166, 0.076, z), v(0.187, 0.077, 0.39))
+            b.box(c, v(x + 0.166, 0.119, z), v(0.214, 0.103, 0.496))
+            b.box(DARK_GLASS, v(x + 0.166, 0.18, z), v(0.202, 0.10, 0.31))
+            b.box(c, v(x + 0.166, 0.233, z), v(0.20, 0.022, 0.27))
+        }
+    }
+    b.tube(METAL, v(-1.14, 0.0, 0.12), v(-1.14, 0.66, 0.12), 0.022)
+    b.board(0x2066a1, at(-1.14, 0.705, 0.12), 0.38, 0.396)
+    b.word(PAPER, at(-1.14, 0.582, 0.169), sign_parking(), 0.247)
 }

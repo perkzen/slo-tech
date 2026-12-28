@@ -69,8 +69,12 @@ priv fn castle(mut b: Batch, grove: Grove) -> bloodshot.V3 {
     }
     for i in 0..24u64 {
         let a = i.to_f32() * 6.2831853 / 24.0
+        // Leave the exchange's east wall in view.
+        if std.f32.cos(a) < -0.55 && std.f32.sin(a) > -0.4 { continue }
         let pos = p.add(v(1.525 * std.f32.cos(a), 0.31, 1.973 * std.f32.sin(a)))
-        grove.tree(mut b, pos, 0.77 + 0.63 * chance(i, 46), 901 + 13 * i)
+        // Low ones in front, so they stay below the sign on the wall.
+        let tall = if std.f32.sin(a) > 0.45 { 0.42 + 0.22 * chance(i, 46) } else { 0.77 + 0.63 * chance(i, 46) }
+        grove.tree(mut b, pos, tall, 901 + 13 * i)
     }
     tower.add(v(0.0, 3.023, 0.0))
 }
@@ -104,9 +108,6 @@ pub fn hillside(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove
     pennant(mut city, mut g, castle(mut b, grove))?
     grove.patch(mut b, v(-1.98, 0.045, -6.817), v(0.370, 0.89, 3.657), 8, 6619)
     launch_neighbours(mut b, mut g)?
-    for i in 0..2u64 {
-        b.house(v(0.097 + i.to_f32() * 1.817, 0.047, -9.497), v(1.772, 0.739 + 0.54 * chance(i, 10), 1.359), 33 + 3 * i)
-    }
     for i in 0..12u64 { grove.person(mut b, v(-6.11 + 0.769 * i.to_f32(), 0.045, -5.193 + 0.157 * chance(i, 143)), 55 + i * 19) }
 }
 

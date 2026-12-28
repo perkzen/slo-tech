@@ -1,4 +1,4 @@
-/// Pose invariants for the single moving shot. These run without a renderer.
+/// Pose and timing invariants for the single moving shot. These run without a renderer.
 namespace bloodshot.slotech
 
 test "slotech: the original logo pieces align on the sign and on the perch" {
@@ -51,4 +51,123 @@ test "slotech: a shutter that spans takeoff or the camera flash catches the even
     assert !flash.visible(flash.start - 2.0 * half, half)
     assert flash.visible(flash.start - 0.5 * half, half)
     assert !flash.visible(flash.start + 0.2, half)
+}
+
+/// The ground a letter needs: smallest x, largest x and the row it stands in.
+priv fn plot(second: bool, i: u64) -> bloodshot.V3 {
+    let row = if second { TECH } else { SLO }
+    let word = if second { sign_tech() } else { sign_slo() }
+    let ring = ring_points(word[i].outer, row.width)
+    let lo = 99.0f32
+    let hi = -99.0f32
+    for j in 0..ring.len() { lo = std.f32.min(lo, ring[j].x); hi = std.f32.max(hi, ring[j].x) }
+    v(lo, hi, row.front)
+}
+
+/// How far a point is outside a letter's plot. Negative means it is standing on it.
+priv fn clearance(p: bloodshot.V3, second: bool, i: u64) -> f32 {
+    let box = plot(second, i)
+    let depth = if second { TECH.depth } else { SLO.depth }
+    let x = std.f32.max(box.x - p.x, p.x - box.y)
+    let z = std.f32.max(box.z - depth - p.z, p.z - box.z)
+    std.f32.max(x, z)
+}
+
+test "slotech: every digger is off the plot before a letter comes up" {
+    let checked = 0u64
+    for row in 0..2u64 {
+        for i in 0..(if row == 0 { 3u64 } else { 4u64 }) {
+            let second = row == 1
+            let frame = std.f32.ceil(60.0 * dig_time(second, i)).to_u64()
+            while frame < 600 {
+                for id in 0..4u64 { assert clearance(digger_pose(frame.to_f32() / 60.0, id, .Tracks).origin, second, i) > 0.1 }
+                frame += 3
+                checked += 1
+            }
+        }
+    }
+    assert checked > 400
+}
+
+test "slotech: the map is under the ground before a letter or a digger gets there" {
+    let soil = 0.066f32
+    let checked = 0u64
+    let sinking = relief_motion()
+    let frame = std.f32.floor(60.0 * SUBSIDENCE).to_u64()
+    assert motion(sinking, SUBSIDENCE).origin.y == 0.0
+    while sinking.visible(frame.to_f32() / 60.0, 1.0 / 120.0) {
+        let t = frame.to_f32() / 60.0
+        let lie = bloodshot.Transform3D.compose(relief_frame(), motion(sinking, t))
+        for i in 0..16u64 {
+            for j in 0..10u64 {
+                let p = lie.point(v(-3.75 + 0.5 * i.to_f32(), 0.42, -2.25 + 0.5 * j.to_f32()))
+                if p.y < soil { continue }
+                for k in 0..3u64 { if t >= dig_time(false, k) { assert clearance(p, false, k) > 0.0 } }
+                for id in 0..4u64 { assert p.distance(digger_pose(t, id, .Tracks).origin) > 0.42 }
+                checked += 1
+            }
+        }
+        frame += 1
+    }
+    assert checked > 1000
+    assert SUBSIDENCE + SUBSIDES < dig_time(false, 1)
+}
+
+test "slotech: the machines drive around the bus stop" {
+    let stop = bus_stop_frame()
+    let checked = 0u64
+    for id in 0..4u64 {
+        for step in 0..150u64 {
+            for part in [DigPart.Tracks, DigPart.Bucket] {
+                let d = digger_pose((4 * step).to_f32() / 60.0, id, part).origin.sub(stop.origin)
+                assert std.f32.abs(d.dot(stop.x)) > 1.45 || std.f32.abs(d.dot(stop.z)) > 0.62
+                checked += 1
+            }
+        }
+    }
+    assert checked == 1200
+}
+
+test "slotech: an excavator's arm stays in the plane of its cab" {
+    for id in 0..4u64 {
+        for frame in [180u64, 262, 290, 330, 560] {
+            let t = frame.to_f32() / 60.0
+            let across = digger_pose(t, id, .House).z
+            for part in [DigPart.Boom, DigPart.Stick, DigPart.Bucket] { assert digger_pose(t, id, part).z.distance(across) < 0.0001 }
+        }
+    }
+}
+
+test "slotech: shells climb one storey at a time and top out before the roof" {
+    for row in 0..2u64 {
+        let second = row == 1
+        for i in 0..(if row == 0 { 3u64 } else { 4u64 }) {
+            let start = dig_time(second, i)
+            let done = start + STOREYS.to_f32() * STOREY_BEAT
+            assert done < roof_time(second, i)
+            assert climb(start - 0.01, start, STOREY_BEAT, 2.0).origin.y == -2.0
+            assert climb(done, start, STOREY_BEAT, 2.0).origin.y == 0.0
+            for k in 1..STOREYS {
+                let floor = climb(start + k.to_f32() * STOREY_BEAT, start, STOREY_BEAT, 6.0).origin.y
+                assert std.f32.abs(floor - (k.to_f32() - 6.0)) < 0.02
+            }
+        }
+    }
+}
+
+test "slotech: every deck breaks through its waffle on a drum hit" {
+    // The waffle's top edge sits this far below the finished deck.
+    let gap = 0.098f32
+    for row in 0..2u64 {
+        let second = row == 1
+        let height = if second { TECH.total } else { SLO.total } + 0.28
+        for i in 0..(if row == 0 { 3u64 } else { 4u64 }) {
+            let start = roof_time(second, i) + LID_DELAY
+            let hit = roof_hit(second, i)
+            assert lid(hit - 0.05, start, roof_duration(second), height, LID_TILT).origin.y < -gap
+            assert lid(hit + 0.034, start, roof_duration(second), height, LID_TILT).origin.y > -gap
+            let home = lid(hit + 0.30, start, roof_duration(second), height, LID_TILT)
+            assert std.f32.abs(home.origin.y) < 0.02 && std.f32.abs(home.x.y) < 0.001
+        }
+    }
 }

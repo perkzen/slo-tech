@@ -1,4 +1,4 @@
-/// The last row of riverfront workshops and the temporary charging bays.
+/// The last row of riverfront workshops and the charging bays.
 namespace bloodshot.slotech
 
 /// Two rows of cars stay in the parking grid. The canopy covers the rear
@@ -55,10 +55,8 @@ pub fn river_offices(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, 
     for j in 0..6u64 {
         grove.person(mut b, studio_roof.add(v(0.128 + 0.892 * chance(j, 33), 0.041, 0.707 * chance(6, j) - 0.412)), 68 + j)
     }
-    if !city.poster {
-        grove.patch(mut b, v(5.217, 0.05, 10.91), v(2.609, 1.1, 1.27), 15, 16)
-    }
-    grove.patch(mut b, v(11.13, 0.05, 6.13), v(6.14, 1.0, 1.61), 31, 170)
+    grove.patch(mut b, v(5.217, 0.05, 10.91), v(2.609, 0.62, 1.27), 15, 16)
+    grove.patch(mut b, v(12.95, 0.05, 6.13), v(2.95, 1.0, 1.61), 16, 170)
 }
 
 /// Databox charts rise over the trees on the south bank.
@@ -89,7 +87,7 @@ pub fn riverside_studios(mut city: City, mut g: bloodshot.Geometry3D, mut b: Bat
     fascia(mut b, inlay(mut g, "equaleyes")?, 0x011640, at(-26.93, 1.292, 3.299).yaw(0.077), 5.26, 0.96, 4.719)
     b.box(0xffda29, v(-26.99, 0.72, 3.269), v(5.06, 0.049, 0.139))
     grove.patch(mut b, v(-29.95, 0.05, 1.281), v(0.624, 0.97, 3.924), 14, 228)
-    let blue = at(-25.08, 0.052, 10.909).yaw(0.259)
+    let blue = at(-25.58, 0.052, 10.98).yaw(0.259)
     b.posts(blue, 3.124, 1.196)
     fascia(mut b, inlay(mut g, "povio")?, 0x0a4fdc, bloodshot.Transform3D.compose(blue, at(0.0, 1.035, 0.0)), 3.194, 1.37, 2.616)
     // A row of cooling fans above the NiceHash sign.
@@ -109,5 +107,4 @@ pub fn riverside_studios(mut city: City, mut g: bloodshot.Geometry3D, mut b: Bat
         city.place(fan.bake(mut g), at(x, y + 0.223, 5.837), Motion { kind: .Rotor { speed: 4.66 + i.to_f32() } })
     }
     metrics(mut city, mut g)?
-    grove.patch(mut b, v(-8.931, 0.051, 14.275), v(0.941, 0.77, 2.48), 9, 671)
 }

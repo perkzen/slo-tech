@@ -1,0 +1,81 @@
+/// Two studios from Maribor. One came by boat, the other brought a car.
+namespace bloodshot.slotech
+
+priv const DRIFT: f32 = 0.30
+
+/// Flowout does what the name says: the boat drifts out of the picture and so
+/// does the water behind it.
+priv fn flowout(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let cyan = 0x5be5ffu32
+    // The northern lane is in the sun. The ferry keeps to the southern one.
+    let river = at(1.55, -0.512, 8.28)
+    let b = Batch {}
+    b.pad(0x111827, v(0.0, -0.10, 0.0), v(2.94, 0.26, 0.74), 0.34)
+    b.pad(cyan, v(0.0, 0.16, 0.0), v(2.97, 0.045, 0.77), 0.355)
+    b.pad(0xd8b888, v(0.0, 0.205, 0.0), v(2.78, 0.012, 0.60), 0.28)
+    let sign = at(0.12, 1.06, 0.02).yaw(0.108)
+    for s in [-1.0f32, 1.0] {
+        b.tube(INK, sign.point(v(0.92 * s, -0.86, -0.04)), sign.point(v(0.92 * s, 0.0, -0.04)), 0.032)
+        b.tube(METAL, sign.point(v(0.92 * s, -0.86, -0.26)), sign.point(v(0.92 * s, -0.1, -0.06)), 0.022)
+    }
+    fascia(mut b, inlay(mut g, "flowout")?, 0xffffff, sign, 2.56, 0.70, 2.18)
+    // The pump at the stern.
+    b.shape(0x111827, at(-1.10, 0.21, 0.0), puck(0.17, 0.20, 0.03))
+    b.tube(METAL, v(-1.10, 0.40, 0.0), v(-1.26, 0.62, 0.0), 0.062)
+    b.tube(METAL, v(-1.26, 0.62, 0.0), v(-1.40, 0.68, 0.0), 0.062)
+    grove.figure(mut b, at(1.20, 0.215, 0.05).yaw(1.2).scaled(1.6, 1.6, 1.6), 0x111827, cyan)
+    city.place(b.town(mut g)?, river, Motion { kind: .Boat { speed: DRIFT } })
+    let drop = Batch {}
+    drop.shape(0xa9f1ff, bloodshot.Transform3D {}, bloodshot.Mesh3D.icosphere(1.0, 1u32))
+    let bead = drop.bake(mut g)
+    for i in 0..16u64 {
+        let side = 0.09 * (chance(i, 701) - 0.5)
+        city.place(bead.clone(), bloodshot.Transform3D.compose(river, at(-1.42, 0.68, side)), Motion { kind: .Spout { drift: DRIFT, reach: 0.95, phase: i.to_f32() / 16.0 } })
+    }
+}
+
+/// A car as big as its owner thinks it is, with reception in every direction.
+priv fn connected_car(mut b: Batch) {
+    b.shape(0xe8372c, at(0.0, 0.21, 0.0), slab(0.94, 0.19, 0.42, 0.07))
+    b.shape(DARK_GLASS, at(-0.05, 0.355, 0.0), slab(0.54, 0.19, 0.37, 0.07))
+    b.shape(0xe8372c, at(-0.05, 0.445, 0.0), slab(0.40, 0.035, 0.34, 0.015))
+    for x in [-0.29f32, 0.29] {
+        b.tube(0x1b2025, v(x, 0.10, -0.215), v(x, 0.10, 0.215), 0.10)
+        b.tube(METAL, v(x, 0.10, -0.222), v(x, 0.10, 0.222), 0.05)
+    }
+    for s in [-1.0f32, 1.0] {
+        b.box(0xfff4bc, v(0.472, 0.23, 0.13 * s), v(0.02, 0.055, 0.08))
+        b.box(0xb01018, v(-0.472, 0.23, 0.13 * s), v(0.02, 0.055, 0.08))
+    }
+    for k in 1..4u64 {
+        let r = 0.09 * k.to_f32()
+        for i in 0..6u64 {
+            let a = 0.7854 + 0.2618 * i.to_f32()
+            let c = a + 0.2618
+            b.tube(0x2f7bff, v(r * std.f32.cos(a), 0.47 + r * std.f32.sin(a), 0.0), v(r * std.f32.cos(c), 0.47 + r * std.f32.sin(c), 0.0), 0.021)
+        }
+    }
+}
+
+/// Inova IT writes software for phones and dashboards.
+priv fn inova(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let base = v(14.0, 0.046, 1.66)
+    let office = Office { w: 1.36, d: 1.92, floors: 4, wall: 0xf0ede9, pane: 0x3d4248, style: 1, plant: false }
+    b.office(base, office)
+    let roof = base.add(v(0.0, office.height(), 0.0))
+    let sign = bloodshot.Transform3D.at(roof.add(v(0.12, 0.42, 1.04))).yaw(0.108)
+    b.block(0x2a2c30, bloodshot.Transform3D.compose(sign, at(0.0, -0.36, -0.03)), v(1.9, 0.07, 0.16))
+    fascia(mut b, inlay(mut g, "inova")?, 0x171717, sign, 2.16, 0.68, 1.80)
+    b.shape(0x2a2c30, bloodshot.Transform3D.at(roof), puck(0.56, 0.10, 0.02))
+    let show = Batch {}
+    show.shape(0xf0ede9, at(0.0, 0.0, 0.0), puck(0.53, 0.05, 0.015))
+    let car = Batch {}
+    connected_car(mut car)
+    show.settle(car, at(0.0, 0.05, 0.0))
+    city.place(show.bake(mut g), bloodshot.Transform3D.at(roof.add(v(0.0, 0.10, 0.0))), Motion { kind: .Rotor { speed: 1.18 } })
+}
+
+pub fn maribor(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    flowout(mut city, mut g, grove)?
+    inova(mut city, mut g, mut b)?
+}

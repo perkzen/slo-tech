@@ -1,4 +1,4 @@
-/// Offices on the ridge, the startup terrace and a small tennis venue.
+/// Offices on the ridge, the startup terrace and a rooftop basketball court.
 /// Every plaque keeps the original sign's aspect ratio and ink colours.
 namespace bloodshot.slotech
 
@@ -32,11 +32,8 @@ pub fn launch_neighbours(mut b: Batch, mut g: bloodshot.Geometry3D) needs { std.
 /// The media and engineering offices line two sides of a pedestrian path.
 priv fn north_row(mut b: Batch, mut g: bloodshot.Geometry3D, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
     let xs = [-21.045f32, -17.448, -13.173, -9.799]
-    let heights = [6u64, 4, 5, 6]
     for i in 0..4u64 {
-        let x = xs[i]
-        b.office(v(x, 0.045, -9.26), Office { w: 2.945, d: 2.112, floors: heights[i] + 1, style: (i * 3) % 5, pane: 0x6a8993 })
-        for j in 0..3u64 { grove.tree(mut b, v(x - 1.563, 0.049, -9.31 + 1.482 * j.to_f32()), 0.853, 23 * i + j) }
+        for j in 0..3u64 { grove.tree(mut b, v(xs[i] - 1.563, 0.049, -9.31 + 1.482 * j.to_f32()), 0.853, 23 * i + j) }
     }
     let lab = Office { w: 2.94, d: 2.279, floors: 4, wall: 0xe9e5d8, pane: 0x626e76, plant: false, style: 2 }
     let chart = b.studio(mut g, "zebra", v(xs[0], 0.049, -6.548), lab, Plaque { height: 0.713 })?
@@ -66,7 +63,7 @@ priv fn north_row(mut b: Batch, mut g: bloodshot.Geometry3D, grove: Grove) needs
 priv fn court(mut b: Batch, mut g: bloodshot.Geometry3D, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
     let team = Office { w: 3.303, d: 2.394, floors: 3, style: 0, wall: PAPER, plant: false }
     let roof = b.studio(mut g, "sportradar", v(-33.492, 0.045, 1.678), team, Plaque { height: 0.837, lift: -0.128 })?
-    tennis(mut b, roof, team.w, team.d)
+    hoops(mut b, roof, team.w, team.d)
     b.office(v(-33.627, 0.045, -1.834), Office { w: 3.351, d: 3.256, floors: 5, style: 2, wall: PAPER })
     b.office(v(-36.752, 0.045, 0.024), Office { w: 2.289, d: 6.46, floors: 4, pane: 0x6e8283 })
     grove.patch(mut b, v(-31.941, 0.048, -0.58), v(0.381, 1.19, 3.85), 11, 77)

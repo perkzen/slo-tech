@@ -1,0 +1,303 @@
+/// SLOAI members and their neighbours. Every roof takes its company's name at
+/// its word.
+namespace bloodshot.slotech
+
+priv fn sheets(mut b: Batch, p: bloodshot.Transform3D) {
+    let note = [0xffd84du32, 0xff8f6b, 0x7fd4f5, 0xa6e07a, 0xf7a8d8]
+    b.posts(p, 1.9, 0.3)
+    b.board(0xf6f8fa, bloodshot.Transform3D.compose(p, at(0.0, 0.72, 0.0)), 2.1, 0.98)
+    for i in 0..3u64 {
+        let x = (i.to_f32() - 1.0) * 0.66
+        b.block(0x3a4a5c, bloodshot.Transform3D.compose(p, at(x, 1.12, 0.05)), v(0.54, 0.06, 0.02))
+        for j in 0..(4 - i) {
+            for k in 0..2u64 { b.block(note[(i * 2 + j * 3 + k) % 5], bloodshot.Transform3D.compose(p, at(x + (k.to_f32() - 0.5) * 0.27, 0.97 - 0.205 * j.to_f32(), 0.055).rotated_about(v(0.0, 0.0, 1.0), 0.14 * (chance(i * 9 + j, k) - 0.5))), v(0.21, 0.165, 0.014)) }
+        }
+    }
+}
+
+/// The west side: everything that leaves the frame in the first four seconds.
+priv fn old_town(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    // Agilcon's sprint board.
+    fascia(mut b, inlay(mut g, "agilcon")?, 0x07182c, at(-36.75, 1.27, 3.36).yaw(0.108), 2.5, 1.02, 2.1)
+    sheets(mut b, at(-36.72, 1.35, 0.6).yaw(0.42))
+    // XLAB marks the spot.
+    fascia(mut b, inlay(mut g, "xlab")?, 0xffffff, at(-33.62, 1.59, -0.03).yaw(0.108), 3.4, 0.9, 2.95)
+    for s in [-1.0f32, 1.0] { b.block(0xed008c, at(-33.75, 1.70, -1.95).yaw(0.785 * s), v(1.9, 0.02, 0.32)) }
+    b.box(0x8a5a33, v(-33.75, 1.85, -1.95), v(0.52, 0.27, 0.34))
+    b.shape(0x9c6a3c, at(-33.75, 1.98, -1.95).yaw(HALF_PI), gable(0.36, 0.15, 0.54))
+    b.box(GOLD, v(-33.75, 1.9, -1.775), v(0.09, 0.12, 0.02))
+    // GenePlanet publishes only its mark, so the name is set beside it.
+    let sign = at(-29.3, 2.24, -0.52).yaw(0.108)
+    b.board(0xffffff, sign, 2.92, 0.92)
+    b.logo(inlay(mut g, "geneplanet")?, bloodshot.Transform3D.compose(sign, at(-1.0, 0.0, 0.047)), 0.82, 0.027)
+    b.word(0x3d4346, bloodshot.Transform3D.compose(sign, at(0.45, -0.115, 0.047)).scaled(0.8, 1.0, 1.0), text("GenePlanet"), 0.245)
+    let helix = Batch {}
+    for i in 0..26u64 {
+        let y = 0.068 * i.to_f32()
+        let a = 0.34 * i.to_f32()
+        let p = v(0.33 * std.f32.cos(a), y, 0.33 * std.f32.sin(a))
+        let q = v(-p.x, y, -p.z)
+        helix.shape(0x00bcbf, bloodshot.Transform3D.at(p).scaled(0.072, 0.072, 0.072), grove.crown)
+        helix.shape(0x929598, bloodshot.Transform3D.at(q).scaled(0.072, 0.072, 0.072), grove.crown)
+        if i % 2 == 0 { helix.tube(0xe9eef0, p, q, 0.019) }
+    }
+    city.place(helix.bake(mut g), at(-28.35, 1.74, -2.15), Motion { kind: .Rotor { speed: 2.21 } })
+    // Optiweb, with a web.
+    let board = at(-29.34, 0.052, 10.62).yaw(0.16)
+    b.posts(board, 2.7, 1.05)
+    fascia(mut b, inlay(mut g, "optiweb")?, 0xffffff, bloodshot.Transform3D.compose(board, at(0.0, 0.93, 0.0)), 2.8, 0.84, 2.42)
+    web(mut city, mut g, mut b, bloodshot.Transform3D.compose(board, at(1.28, 1.6, -0.02)), 0.58)
+    b.tube(METAL, board.point(v(1.28, 1.28, -0.05)), board.point(v(1.28, 2.2, -0.05)), 0.022)
+    // bunny.net hops along the ridge from house to house.
+    let burrow = at(-20.92, 1.76, 6.74).yaw(0.045)
+    fascia(mut b, inlay(mut g, "bunny")?, 0xffffff, burrow, 2.82, 0.92, 2.42)
+    let hare = rabbit(mut g)
+    city.place(move hare, at(-20.95, 1.79, 5.9).scaled(1.32, 1.32, 1.32), Motion { kind: .Hop { span: 0.78, height: 0.52, beat: 0.3555 } })
+    // Viberate keeps a record on.
+    let club = Office { w: 2.8, d: 2.02, floors: 8, wall: 0x2b2d35, pane: 0x3a3f4c, style: 1, plant: false }
+    let deck = b.studio(mut g, "viberate", v(-21.02, 0.046, -9.3), club, Plaque { height: 0.94, margin: 0.18, lift: 0.1 })?
+    b.shape(0xe9ecef, bloodshot.Transform3D.at(deck.add(v(0.0, 0.10, -0.1))), slab(2.35, 0.2, 1.7, 0.05))
+    let disc = Batch {}
+    disc.shape(0x15161a, bloodshot.Transform3D {}, puck(0.71, 0.05, 0.012))
+    for r in [0.62f32, 0.53, 0.44, 0.35] { disc.shape(0x3c3f48, at(0.0, 0.05, 0.0), bloodshot.mesh_torus(r, 0.006, 40, 4)) }
+    disc.shape(0xff1f3d, at(0.0, 0.03, 0.0), puck(0.25, 0.034, 0.006))
+    disc.box(PAPER, v(0.1, 0.066, 0.0), v(0.13, 0.008, 0.10))
+    disc.box(0x6a6d78, v(0.48, 0.054, 0.0), v(0.36, 0.006, 0.05))
+    city.place(disc.bake(mut g), bloodshot.Transform3D.at(deck.add(v(-0.25, 0.21, -0.1))), Motion { kind: .Rotor { speed: -3.49 } })
+    let pivot = deck.add(v(0.93, 0.21, -0.68))
+    b.tube(METAL, pivot, pivot.add(v(0.0, 0.17, 0.0)), 0.075)
+    b.tube(METAL, pivot.add(v(0.0, 0.15, 0.0)), deck.add(v(0.36, 0.31, 0.23)), 0.027)
+    b.box(0xff1f3d, deck.add(v(0.33, 0.29, 0.27)), v(0.1, 0.05, 0.14))
+    // Cosylab keeps two bunches of particles in step.
+    let hall = Office { w: 2.84, d: 1.98, floors: 9, wall: 0xe9e4f2, pane: 0x5a4d7a, style: 2, plant: false }
+    let ring_at = b.studio(mut g, "cosylab", v(-13.18, 0.046, -9.32), hall, Plaque { height: 0.79, margin: 0.17, lift: 0.08 })?
+    let hub = ring_at.add(v(0.0, 0.17, -0.06))
+    b.shape(0xd9dce4, bloodshot.Transform3D.at(hub), bloodshot.mesh_torus(0.80, 0.055, 48, 8))
+    for i in 0..16u64 {
+        let q = bloodshot.Transform3D.at(hub).yaw(0.3927 * i.to_f32())
+        b.block(if i % 2 == 0 { 0xf4123b } else { 0x5b2a86 }, bloodshot.Transform3D.compose(q, at(0.80, 0.0, 0.0)), v(0.19, 0.18, 0.17))
+        b.block(0x59606b, bloodshot.Transform3D.compose(q, at(0.80, -0.12, 0.0)), v(0.08, 0.1, 0.08))
+    }
+    for i in 0..2u64 {
+        let spark = Kit {}
+        spark.put(mut g, ball(0.075), at(0.80, 0.135, 0.0), if i == 0 { glow(0.6, 5.2, 7.5) } else { glow(7.5, 3.4, 0.7) })
+        city.place(move spark, bloodshot.Transform3D.at(hub).yaw(1.4 * i.to_f32()), Motion { kind: .Rotor { speed: if i == 0 { 5.3 } else { -5.3 } } })
+    }
+}
+
+/// LeanIX leans. One person and a beam are keeping it that way.
+priv fn leaning(mut b: Batch, mut g: bloodshot.Geometry3D, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let t = Batch {}
+    let _ = t.studio(mut g, "leanix", v(0.0, 0.0, 0.0), Office { w: 2.7, d: 1.86, floors: 8, wall: 0xf2f5f9, pane: 0x2f6ea8, style: 1, plant: false }, Plaque { height: 0.79, margin: 0.17, lift: 0.1 })?
+    // It pivots on the lower right corner and sinks a little on the left, like the one in Pisa.
+    let corner = at(-8.72, -0.17, -9.3).rotated_about(v(0.0, 0.0, 1.0), -0.168)
+    b.settle(t, bloodshot.Transform3D.compose(corner, at(-1.35, 0.0, 0.0)))
+    let foot = at(-7.9, 0.05, -8.55)
+    b.tube(0x9a6a3f, foot.origin, v(-8.42, 1.62, -8.55), 0.05)
+    grove.figure(mut b, foot.yaw(-1.6).scaled(1.7, 1.7, 1.7), 0xffc629, 0x3b2c26)
+}
+
+/// The south bank of the opening: DevRev and Trivial Group behind the horses.
+priv fn south_row(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let low = Office { w: 2.86, d: 1.32, floors: 2, wall: PAPER, pane: 0x5d7f93, style: 3, plant: false }
+    let kit = b.studio(mut g, "devrev", v(-21.05, 0.046, 17.72), low, Plaque { height: 0.74, margin: 0.17, lift: -0.03 })?
+    let cut: Vec<bloodshot.Point2> = []
+    cut.push(bloodshot.pt2(0.0, 0.0))
+    for i in 0..=18u64 {
+        let a = 1.5708 * (1.0 + 3.0 * i.to_f32() / 18.0)
+        cut.push(bloodshot.pt2(0.25 * std.f32.cos(a), 0.25 * std.f32.sin(a)))
+    }
+    let wedge = bloodshot.Mesh3D.extrude_polygon(cut, [], bloodshot.ExtrudeOptions { depth: 0.12, bevel: 0.01, bevel_segments: 2u32 })
+    let arrow = bloodshot.Mesh3D.extrude_polygon([bloodshot.pt2(-0.27, 0.22), bloodshot.pt2(0.0, -0.24), bloodshot.pt2(0.27, 0.22)], [], bloodshot.ExtrudeOptions { depth: 0.12, bevel: 0.01, bevel_segments: 2u32 })
+    let shapes = [0x4f6df5u32, 0x2fd36b, 0x2fd36b, 0xffc107]
+    for i in 0..4u64 {
+        let q = Batch {}
+        if i == 0 || i == 3 { q.shape(shapes[i], bloodshot.Transform3D {}, wedge) } else { q.shape(shapes[i], bloodshot.Transform3D {}, arrow) }
+        let x = -0.84 + 0.56 * i.to_f32()
+        b.tube(METAL, kit.add(v(x, 0.0, -0.12)), kit.add(v(x, 0.24, -0.12)), 0.02)
+        city.place(q.bake(mut g), bloodshot.Transform3D.at(kit.add(v(x, 0.46, -0.12))), Motion { kind: .Rotor { speed: 1.47 + 0.3 * i.to_f32() } })
+    }
+    let quiz = b.studio(mut g, "trivial", v(-17.72, 0.046, 17.72), Office { wall: 0xe9e6de, pane: 0x4a5560, style: 1, ..low }, Plaque { height: 0.68, margin: 0.17, lift: -0.02 })?
+    // Six wedges, one of each colour. The question is always trivial.
+    let wheel = Batch {}
+    let ink = [0x2f7fd6u32, 0xf06aa8, 0xffc629, 0x8a5a33, 0x2f9e4f, 0xf27a24]
+    for i in 0..6u64 {
+        let a = 1.0472 * i.to_f32()
+        let slice: Vec<bloodshot.Point2> = []
+        slice.push(bloodshot.pt2(0.05 * std.f32.cos(a + 0.5236), 0.05 * std.f32.sin(a + 0.5236)))
+        for k in 0..=6u64 { slice.push(bloodshot.pt2(0.47 * std.f32.cos(a + 0.05 + 0.158 * k.to_f32()), 0.47 * std.f32.sin(a + 0.05 + 0.158 * k.to_f32()))) }
+        wheel.shape(ink[i], at(0.0, 0.0, 0.05), bloodshot.Mesh3D.extrude_polygon(slice, [], bloodshot.ExtrudeOptions { depth: 0.1, bevel: 0.008, bevel_segments: 2u32 }))
+    }
+    wheel.shape(0x25303a, at(0.0, 0.0, -0.05).pitch(HALF_PI), puck(0.53, 0.09, 0.02))
+    city.place(wheel.bake(mut g), bloodshot.Transform3D.at(quiz.add(v(0.1, 0.60, -0.15))).yaw(0.5).pitch(-0.25), Motion { kind: .Windmill { speed: 1.1 } })
+    b.tube(METAL, quiz.add(v(0.1, 0.0, -0.3)), quiz.add(v(0.1, 0.55, -0.22)), 0.03)
+}
+
+/// Raised beds where the crop is silicon. Water sparingly.
+priv fn chip_garden(mut b: Batch, mut g: bloodshot.Geometry3D, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    b.pad(0x7fae45, v(-12.62, 0.046, 17.36), v(4.0, 0.014, 2.75), 0.2)
+    for r in 0..3u64 {
+        let z = 16.42 + 0.72 * r.to_f32()
+        b.box(0x9a6a3f, v(-12.7, 0.13, z), v(3.4, 0.17, 0.42))
+        b.box(0x4b3527, v(-12.7, 0.219, z), v(3.3, 0.012, 0.34))
+        for i in 0..9u64 {
+            let x = -14.2 + 0.375 * i.to_f32()
+            let h = 0.24 + 0.17 * chance(i, r + 451)
+            let p = v(x, 0.22, z)
+            b.tube(0x2f9e4f, p, p.add(v(0.0, h, 0.0)), 0.016)
+            for s in [-1.0f32, 1.0] { b.shape(0x35c76f, bloodshot.Transform3D.at(p.add(v(0.055 * s, h * 0.45, 0.0))).rotated_about(v(0.0, 0.0, 1.0), 0.5 * s).scaled(0.068, 0.016, 0.034), grove.shrub) }
+            let q = bloodshot.Transform3D.at(p.add(v(0.0, h + 0.1, 0.0))).yaw(0.62).pitch(-0.45)
+            b.block(GOLD, q, v(0.245, 0.165, 0.018))
+            b.block(GOLD, q, v(0.165, 0.245, 0.018))
+            b.block(0x16211c, bloodshot.Transform3D.compose(q, at(0.0, 0.0, 0.012)), v(0.19, 0.19, 0.03))
+            b.block(0x35c76f, bloodshot.Transform3D.compose(q, at(0.0, 0.0, 0.03)), v(0.075, 0.075, 0.008))
+        }
+    }
+    grove.figure(mut b, at(-10.72, 0.06, 17.05).yaw(-1.1).scaled(1.8, 1.8, 1.8), 0x2f6fd0, 0xe9c46a)
+    b.shape(0x35c76f, at(-10.98, 0.2, 17.1), post(0.08, 0.07, 0.13))
+    b.tube(0x35c76f, v(-11.05, 0.24, 17.1), v(-11.2, 0.35, 17.08), 0.016)
+    let sign = at(-12.62, 0.046, 18.86).yaw(0.09)
+    b.posts(sign, 3.9, 0.2)
+    fascia(mut b, inlay(mut g, "gardens")?, 0xffffff, bloodshot.Transform3D.compose(sign, at(0.0, 0.42, 0.0)), 4.1, 0.56, 3.72)
+}
+
+/// The mid-shot south side: a border post and a building with two backups.
+priv fn crossing_and_copies(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let gate = b.studio(mut g, "frontera", v(-9.32, 0.046, 14.62), Office { w: 2.06, d: 1.18, floors: 2, wall: 0xf1ede2, pane: 0x6f8b90, style: 0, plant: false }, Plaque { colour: 0xfff8ea, height: 0.66, margin: 0.14, lift: 0.0 })?
+    b.plant_room(gate.add(v(-0.45, 0.0, -0.1)), 0.6)
+    b.box(0x2f6fd0, v(-10.62, 0.28, 13.62), v(0.32, 0.46, 0.32))
+    b.box(DARK_GLASS, v(-10.62, 0.36, 13.62), v(0.33, 0.16, 0.33))
+    b.box(PAPER, v(-10.62, 0.53, 13.62), v(0.42, 0.04, 0.42))
+    b.tube(INK, v(-10.32, 0.05, 13.62), v(-10.32, 0.31, 13.62), 0.045)
+    let pole = Batch {}
+    for i in 0..8u64 { pole.tube(if i % 2 == 0 { 0xe0202c } else { PAPER }, v(0.19 * i.to_f32() - 0.12, 0.0, 0.0), v(0.19 * i.to_f32() + 0.07, 0.0, 0.0), 0.027) }
+    city.place(pole.bake(mut g), at(-10.32, 0.3, 13.62).rotated_about(v(0.0, 0.0, 1.0), 0.55), Motion { kind: .Sway { axis: v(0.0, 0.0, 1.0), angle: 0.54, frequency: 2.21, phase: -1.9 } })
+    // Production, backup, and the backup of the backup.
+    let one = Batch {}
+    let main = Office { w: 2.72, d: 1.5, floors: 3, wall: 0xe8ebee, pane: 0x47525c, style: 3, plant: false }
+    let top = one.studio(mut g, "hycu", v(0.0, 0.0, 0.0), main, Plaque { height: 0.74, margin: 0.19, lift: 0.0 })?
+    let base = at(-2.12, 0.046, 14.72)
+    let copy = at(0.22, top.y + 0.01, -0.22).scaled(0.52, 0.52, 0.52)
+    b.settle(one, base)
+    b.settle(one, bloodshot.Transform3D.compose(base, copy))
+    b.settle(one, bloodshot.Transform3D.compose(base, bloodshot.Transform3D.compose(copy, copy)))
+}
+
+/// Rows of flowers on a plain, laid out like syntax highlighting.
+priv fn code_field(mut b: Batch, mut g: bloodshot.Geometry3D, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let p = v(5.92, 0.046, 5.98)
+    b.pad(0x5e4a3a, p, v(2.0, 0.02, 1.78), 0.1)
+    let bloom = [0x4aa3ffu32, 0xffb03a, 0xb77bff, 0x4fd17a, 0xff6f91, 0xf4f1e6]
+    let rows = [3u64, 5, 4, 6, 4, 3]
+    let indent = [0.0f32, 0.18, 0.36, 0.36, 0.18, 0.0]
+    for r in 0..6u64 {
+        let x = -0.88 + indent[r]
+        let z = -0.70 + 0.215 * r.to_f32()
+        for i in 0..rows[r] {
+            let w = 0.12 + 0.16 * chance(i, r + 471)
+            if x + w > 0.92 { break }
+            let q = p.add(v(x + w * 0.5, 0.06, z))
+            b.box(0x3f8f3a, q.sub(v(0.0, 0.02, 0.0)), v(w, 0.05, 0.12))
+            b.box(bloom[(i * 2 + r) % 6], q.add(v(0.0, 0.03, 0.0)), v(w, 0.055, 0.105))
+            x += w + 0.055
+        }
+    }
+    let sign = bloodshot.Transform3D.at(p.add(v(0.0, 0.0, 0.92))).yaw(0.06)
+    b.posts(sign, 2.0, 0.22)
+    fascia(mut b, inlay(mut g, "codeplain")?, 0xffffff, bloodshot.Transform3D.compose(sign, at(0.0, 0.53, 0.0)), 2.22, 0.66, 1.92)
+}
+
+/// Celtra's billboard turns eight prisms and shows three different ads.
+priv fn billboard(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let o = Office { w: 2.75, d: 1.3, floors: 2, wall: PAPER, pane: 0x474d55, style: 2, plant: false }
+    let roof = b.studio(mut g, "celtra", v(9.72, 0.046, 5.62), o, Plaque { height: 1.12, margin: 0.55, lift: 0.17 })?
+    let base = bloodshot.Transform3D.at(roof.add(v(0.0, 0.05, -0.34))).yaw(0.108)
+    b.block(INK, bloodshot.Transform3D.compose(base, at(0.0, 0.72, -0.12)), v(2.72, 1.24, 0.05))
+    for y in [0.10f32, 1.34] { b.block(0x33383f, bloodshot.Transform3D.compose(base, at(0.0, y, 0.0)), v(2.76, 0.07, 0.34)) }
+    let sun = [0xff4d2eu32, 0xff6b3d, 0xff8a4a, 0xffa857, 0xffc264, 0xffd873, 0xffe98a, 0xfff6b0]
+    let sea = [0x1a2a9cu32, 0x2140c4, 0x2a5ce6, 0x3a7df2, 0x4f9df7, 0x6cbcf9, 0x92d6fa, 0xbdeafb]
+    let pop = [0xff2f92u32, 0x15171b, 0xff2f92, 0x15171b, 0x00d68f, 0x15171b, 0x00d68f, 0x15171b]
+    let r = 0.1885f32
+    for i in 0..8u64 {
+        let prism = Batch {}
+        for k in 0..3u64 {
+            let c = if k == 0 { sun[i] } else if k == 1 { sea[i] } else { pop[i] }
+            prism.block(c, bloodshot.Transform3D.compose(bloodshot.Transform3D {}.yaw(2.0944 * k.to_f32()), at(0.0, 0.0, r * 0.5)), v(r * 1.72, 1.16, 0.012))
+        }
+        city.place(prism.bake(mut g), bloodshot.Transform3D.compose(base, at(-1.155 + 0.33 * i.to_f32(), 0.72, 0.04)), Motion { kind: .Flip { delay: 0.045 * i.to_f32() } })
+    }
+}
+
+/// The skyline above the title at the end of the shot.
+priv fn north_shore(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let tall = Office { w: 2.74, d: 1.9, floors: 5, wall: 0xe4e2dc, pane: 0x4d5f6b, style: 1, plant: false }
+    let hq = b.studio(mut g, "agentcija", v(-5.12, 0.046, -13.0), tall, Plaque { height: 0.88, margin: 0.2 })?
+    agents(mut b, grove, hq)
+    let sky = b.studio(mut g, "sellestial", v(-1.78, 0.046, -13.0), Office { wall: 0xefe6d2, pane: 0x6b6350, style: 0, ..tall }, Plaque { colour: 0xfffaf0, height: 0.8, margin: 0.17 })?
+    let halo = Batch {}
+    for i in 0..18u64 {
+        let a = 0.34907 * i.to_f32()
+        let r = 0.052 + 0.034 * std.f32.abs(std.f32.sin(a * 0.5 + 0.6))
+        halo.shape(if i % 3 == 0 { 0xb98a2f } else { GOLD }, at(0.6 * std.f32.cos(a), 0.6 * std.f32.sin(a), 0.0).scaled(r * 1.15, r * 1.15, r), grove.crown)
+        halo.shape(0xffe08a, at(0.45 * std.f32.cos(a + 0.17), 0.45 * std.f32.sin(a + 0.17), 0.0).scaled(r * 0.7, r * 0.7, r * 0.7), grove.crown)
+    }
+    b.tube(METAL, sky.add(v(0.2, 0.0, -0.1)), sky.add(v(0.2, 0.3, -0.1)), 0.03)
+    city.place(halo.bake(mut g), bloodshot.Transform3D.at(sky.add(v(0.2, 0.95, -0.1))).yaw(0.55), Motion { kind: .Windmill { speed: 0.9 } })
+    // Soniox: whatever the city says, as a waveform.
+    let voice = b.studio(mut g, "soniox", v(5.56, 0.046, -12.92), Office { floors: 5, wall: 0xf4f4f1, pane: 0x5f7480, style: 2, ..tall }, Plaque { height: 0.76, margin: 0.22 })?
+    for i in 0..13u64 {
+        let bar = Batch {}
+        let h = 0.36 + 0.72 * std.f32.sin(3.1416 * (i.to_f32() + 0.7) / 14.0)
+        bar.shape(if i % 2 == 0 { 0x16181d } else { 0x2f7bff }, at(0.0, h * 0.5, 0.0), slab(0.13, h, 0.13, 0.05))
+        city.place(bar.bake(mut g), bloodshot.Transform3D.at(voice.add(v(-1.08 + 0.18 * i.to_f32(), 0.01, -0.05))), Motion { kind: .Level { low: 0.22, rate: 8.84 + 1.7 * chance(i, 481), phase: 6.28 * chance(i, 482) } })
+    }
+    // A camera that watches the camera that watches the bird.
+    let eye = b.studio(mut g, "luxonis", v(12.72, 0.046, -1.86), Office { w: 2.62, d: 2.5, floors: 5, wall: 0xe8e6f4, pane: 0x4a4470, style: 4, plant: false }, Plaque { height: 0.7, margin: 0.15, lift: 0.05 })?
+    b.shape(0x33343c, bloodshot.Transform3D.at(eye), puck(0.34, 0.1, 0.02))
+    b.tube(METAL, eye.add(v(0.0, 0.08, 0.0)), eye.add(v(0.0, 0.42, 0.0)), 0.05)
+    let oak = Batch {}
+    oak.shape(0x1b1b22, bloodshot.Transform3D {}, slab(1.42, 0.42, 0.26, 0.07))
+    let lens = [v(-0.5, 0.115, 0.0), v(0.0, 0.155, 0.0), v(0.5, 0.115, 0.0)]
+    for i in 0..3u64 {
+        oak.shape(0x6a35ff, at(lens[i].x, 0.0, 0.12).pitch(HALF_PI), puck(lens[i].y + 0.035, 0.03, 0.006))
+        oak.shape(DARK_GLASS, at(lens[i].x, 0.0, 0.135).pitch(HALF_PI), puck(lens[i].y, 0.035, 0.01))
+        oak.shape(PAPER, at(lens[i].x + 0.04, 0.045, 0.172).pitch(HALF_PI), puck(0.024, 0.006, 0.002))
+    }
+    city.place(oak.bake(mut g), bloodshot.Transform3D.at(eye.add(v(0.0, 0.6, 0.0))).yaw(0.1), Motion { kind: .Sway { axis: v(0.0, 1.0, 0.0), angle: 0.62, frequency: 1.77, phase: 0.9 } })
+}
+
+/// Purple banner and a small knowledge graph on the exchange's east wall.
+priv fn graph(mut b: Batch, mut g: bloodshot.Geometry3D, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let wall = at(3.05, 1.34, -6.92).yaw(HALF_PI)
+    fascia(mut b, inlay(mut g, "origintrail")?, 0x5a3fe0, wall, 2.86, 0.86, 2.42)
+    let node = [v(2.35, 2.35, -7.95), v(1.75, 2.05, -8.05), v(2.62, 1.98, -7.35), v(2.02, 2.62, -7.72), v(2.86, 2.55, -7.72), v(1.52, 2.5, -7.6)]
+    let link = [v(0.0, 1.0, 0.0), v(0.0, 2.0, 0.0), v(0.0, 3.0, 0.0), v(0.0, 4.0, 0.0), v(1.0, 5.0, 0.0), v(3.0, 5.0, 0.0), v(2.0, 4.0, 0.0), v(3.0, 4.0, 0.0)]
+    for i in 0..link.len { b.tube(0xcfc6ff, node[link[i].x.to_u64()], node[link[i].y.to_u64()], 0.02) }
+    for i in 0..node.len {
+        let r = 0.10 + 0.05 * chance(i, 491)
+        b.shape(if i % 3 == 0 { 0x5a3fe0 } else { 0x8a74ff }, bloodshot.Transform3D.at(node[i]).scaled(r, r, r), grove.crown)
+        b.tube(METAL, v(node[i].x, 1.67, node[i].z), node[i], 0.008)
+    }
+}
+
+pub fn members(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove) needs { std.sys.Fs } fails { bloodshot.Error } {
+    old_town(mut city, mut g, mut b, grove)?
+    leaning(mut b, mut g, grove)?
+    south_row(mut city, mut g, mut b, grove)?
+    chip_garden(mut b, mut g, grove)?
+    crossing_and_copies(mut city, mut g, mut b)?
+    code_field(mut b, mut g, grove)?
+    billboard(mut city, mut g, mut b)?
+    north_shore(mut city, mut g, mut b, grove)?
+    graph(mut b, mut g, grove)?
+    // Humanfrog between the cloud and the crescent, with its bug problem.
+    let pond = b.studio(mut g, "humanfrog", v(-1.62, 0.046, 10.86), Office { w: 2.62, d: 1.24, floors: 2, wall: 0xd9efe6, pane: 0x2f5a58, style: 2, plant: false }, Plaque { colour: 0x0d2f35, height: 0.72, margin: 0.17, lift: 0.0 })?
+    frog(mut city, mut g, mut b, grove, bloodshot.Transform3D.at(pond.add(v(-0.1, 0.01, -0.12))).yaw(0.42).scaled(1.42, 1.42, 1.42))
+    // sference: a mirror ball below the castle.
+    let plinth = v(5.14, 0.046, -5.02)
+    b.box(0xe9e6de, plinth.add(v(0.0, 0.13, 0.0)), v(0.92, 0.26, 0.5))
+    fascia(mut b, inlay(mut g, "sference")?, 0xffffff, bloodshot.Transform3D.at(plinth.add(v(0.0, 0.22, 0.30))).yaw(0.06), 1.62, 0.42, 1.42)
+    let mirror = Kit {}
+    mirror.put(mut g, bloodshot.Mesh3D.icosphere(0.47, 4u32), bloodshot.Transform3D.at(plinth.add(v(0.0, 0.72, -0.02))), bloodshot.Material3D { albedo: v(0.93, 0.94, 0.96), metallic: 1.0, roughness: 0.05 })
+    city.park(move mirror)
+}

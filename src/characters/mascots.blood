@@ -1,0 +1,131 @@
+/// Rooftop residents: a frog in a suit, a hopping rabbit, five agents and a spider.
+namespace bloodshot.slotech
+
+priv fn blob(mut b: Batch, round: bloodshot.Mesh3D, frame: bloodshot.Transform3D, c: u32, p: bloodshot.V3, size: bloodshot.V3) {
+    b.shape(c, bloodshot.Transform3D.compose(frame, at(p.x, p.y, p.z)).scaled(size.x, size.y, size.z), round)
+}
+
+/// Humanfrog, taken literally. It is on a call and it has seen a bug.
+pub fn frog(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: Grove, seat: bloodshot.Transform3D) {
+    let skin = 0x12c99cu32
+    let belly = 0xbdf3d8u32
+    let suit = 0x24324fu32
+    let round = bloodshot.Mesh3D.icosphere(1.0, 2u32).creased_normals(3.0)
+    let k = seat.x.length()
+    blob(mut b, round, seat, suit, v(0.0, 0.33, 0.0), v(0.265, 0.33, 0.22))
+    blob(mut b, round, seat, PAPER, v(0.0, 0.43, 0.105), v(0.115, 0.2, 0.125))
+    blob(mut b, round, seat, skin, v(0.0, 0.755, 0.03), v(0.315, 0.20, 0.25))
+    blob(mut b, round, seat, belly, v(0.0, 0.70, 0.085), v(0.265, 0.125, 0.205))
+    for s in [-1.0f32, 1.0] {
+        blob(mut b, round, seat, skin, v(0.165 * s, 0.925, 0.06), v(0.105, 0.105, 0.10))
+        blob(mut b, round, seat, PAPER, v(0.172 * s, 0.94, 0.115), v(0.076, 0.079, 0.066))
+        blob(mut b, round, seat, INK, v(0.168 * s, 0.943, 0.166), v(0.034, 0.05, 0.022))
+        // Folded legs, webbed feet and a hand on each knee.
+        blob(mut b, round, seat, suit, v(0.235 * s, 0.15, 0.12), v(0.12, 0.13, 0.20))
+        blob(mut b, round, seat, skin, v(0.27 * s, 0.035, 0.31), v(0.12, 0.036, 0.12))
+        for toe in [-0.55f32, 0.0, 0.55] { b.tube(skin, seat.point(v(0.27 * s, 0.035, 0.31)), seat.point(v((0.27 + 0.06 * toe) * s + 0.09 * std.f32.sin(toe), 0.022, 0.31 + 0.15 * std.f32.cos(toe))), 0.026 * k) }
+        b.tube(suit, seat.point(v(0.225 * s, 0.53, 0.02)), seat.point(v(0.31 * s, 0.335, 0.10)), 0.066 * k)
+    }
+    b.tube(suit, seat.point(v(-0.31, 0.335, 0.10)), seat.point(v(-0.21, 0.22, 0.27)), 0.055 * k)
+    blob(mut b, round, seat, skin, v(-0.2, 0.215, 0.29), v(0.055, 0.045, 0.06))
+    b.tube(suit, seat.point(v(0.31, 0.335, 0.10)), seat.point(v(0.355, 0.57, 0.20)), 0.052 * k)
+    blob(mut b, round, seat, skin, v(0.355, 0.60, 0.20), v(0.055, 0.06, 0.05))
+    b.block(INK, bloodshot.Transform3D.compose(seat, at(0.335, 0.715, 0.18).rotated_about(v(0.0, 0.0, 1.0), 0.16)), v(0.075, 0.2, 0.032))
+    // Lapels, tie and a smile from ear to ear.
+    for s in [-1.0f32, 1.0] { b.tube(0x18233a, seat.point(v(0.125 * s, 0.61, 0.135)), seat.point(v(0.015 * s, 0.27, 0.205)), 0.026 * k) }
+    b.tube(0xe0202c, seat.point(v(0.0, 0.575, 0.20)), seat.point(v(0.0, 0.32, 0.232)), 0.035 * k)
+    b.shape(0xe0202c, bloodshot.Transform3D.compose(seat, at(0.0, 0.587, 0.195)).scaled(0.045, 0.035, 0.03), round)
+    for i in 0..8u64 {
+        let a = -1.05 + 0.2625 * i.to_f32()
+        let c = a + 0.2625
+        b.tube(0x0a6b57, seat.point(v(0.285 * std.f32.sin(a), 0.745 - 0.055 * std.f32.cos(a), 0.045 + 0.245 * std.f32.cos(a))),
+            seat.point(v(0.285 * std.f32.sin(c), 0.745 - 0.055 * std.f32.cos(c), 0.045 + 0.245 * std.f32.cos(c))), 0.013 * k)
+    }
+    // The bug circles until the tongue finds it.
+    let mouth = bloodshot.Transform3D.compose(seat, at(0.05, 0.70, 0.27))
+    let tongue = Batch {}
+    tongue.tube(0xff6f91, v(0.0, 0.0, 0.0), v(0.0, 0.0, 0.92), 0.034)
+    tongue.shape(0xff6f91, at(0.0, 0.0, 0.92).scaled(0.06, 0.05, 0.06), round)
+    city.place(tongue.bake(mut g), mouth.yaw(-0.75).pitch(-0.42), Motion { kind: .Dart { duration: 0.31 }, start: 5.77 })
+    let bug = Batch {}
+    bug.shape(0xe0202c, bloodshot.Transform3D {}.scaled(0.062, 0.042, 0.05), round)
+    bug.shape(INK, at(0.052, 0.0, 0.0).scaled(0.028, 0.028, 0.03), round)
+    for i in 0..4u64 { bug.shape(INK, at(-0.03 + 0.03 * (i % 2).to_f32(), 0.036, -0.02 + 0.04 * (i / 2).to_f32()).scaled(0.012, 0.009, 0.012), round) }
+    for s in [-1.0f32, 1.0] { bug.shape(PAPER, at(-0.01, 0.045, 0.045 * s).pitch(0.6 * s).scaled(0.035, 0.004, 0.05), round) }
+    let caught = mouth.yaw(-0.75).pitch(-0.42).point(v(0.0, 0.0, 0.92))
+    city.place(bug.bake(mut g), bloodshot.Transform3D.at(caught).scaled(1.35, 1.35, 1.35), Motion { kind: .Buzz, start: 5.90 })
+}
+
+/// bunny.net delivers from the nearest roof.
+pub fn rabbit(mut g: bloodshot.Geometry3D) -> Kit {
+    let b = Batch {}
+    let fur = 0xff9433u32
+    let pale = 0xfff0dau32
+    let round = bloodshot.Mesh3D.icosphere(1.0, 2u32).creased_normals(3.0)
+    b.shape(fur, at(0.0, 0.25, 0.0).scaled(0.25, 0.19, 0.165), round)
+    b.shape(pale, at(0.06, 0.19, 0.0).scaled(0.17, 0.12, 0.135), round)
+    b.shape(fur, at(-0.13, 0.20, 0.0).scaled(0.16, 0.17, 0.17), round)
+    b.shape(fur, at(0.24, 0.43, 0.0).scaled(0.145, 0.13, 0.125), round)
+    b.shape(pale, at(0.33, 0.39, 0.0).scaled(0.07, 0.06, 0.07), round)
+    b.shape(0xe0506a, at(0.395, 0.41, 0.0).scaled(0.02, 0.018, 0.02), round)
+    b.shape(PAPER, at(-0.30, 0.25, 0.0).scaled(0.075, 0.075, 0.075), round)
+    for s in [-1.0f32, 1.0] {
+        let ear = at(0.19, 0.51, 0.055 * s).rotated_about(v(0.0, 0.0, 1.0), 0.32).rotated_about(v(1.0, 0.0, 0.0), 0.16 * s)
+        b.shape(fur, bloodshot.Transform3D.compose(ear, at(0.0, 0.17, 0.0)).scaled(0.048, 0.205, 0.034), round)
+        b.shape(0xffc9b8, bloodshot.Transform3D.compose(ear, at(0.024, 0.165, 0.004 * s)).scaled(0.03, 0.155, 0.026), round)
+        b.shape(INK, at(0.31, 0.465, 0.092 * s).scaled(0.024, 0.03, 0.018), round)
+        b.shape(fur, at(-0.12, 0.07, 0.12 * s).scaled(0.14, 0.055, 0.05), round)
+        b.tube(fur, v(0.15, 0.19, 0.075 * s), v(0.2, 0.04, 0.08 * s), 0.038)
+    }
+    b.bake(mut g)
+}
+
+/// Black suits, black glasses, identical briefings.
+pub fn agents(mut b: Batch, grove: Grove, roof: bloodshot.V3) {
+    let spots = [v(-0.98, 0.35, 0.42), v(-0.47, -0.25, 0.20), v(0.06, 0.1, 0.46), v(0.55, 0.7, 0.16), v(1.02, -0.4, 0.42)]
+    for i in 0..5u64 {
+        let p = bloodshot.Transform3D.at(roof.add(v(spots[i].x, 0.01, spots[i].z - 0.25))).yaw(spots[i].y + 0.4).scaled(3.1, 3.1, 3.1)
+        grove.figure(mut b, p, 0x1a1c22, 0x111216)
+        b.shape(0x111216, bloodshot.Transform3D.compose(p, at(0.0, 0.196, 0.0)), puck(0.047, 0.007, 0.002))
+        b.block(0x050506, bloodshot.Transform3D.compose(p, at(0.0, 0.181, 0.026)), v(0.043, 0.012, 0.008))
+        b.block(PAPER, bloodshot.Transform3D.compose(p, at(0.0, 0.135, 0.0225)), v(0.018, 0.034, 0.006))
+        b.block(0xc3202b, bloodshot.Transform3D.compose(p, at(0.0, 0.130, 0.0255)), v(0.0065, 0.034, 0.006))
+    }
+}
+
+/// A web for Optiweb, spun between the sign and its post.
+pub fn web(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, p: bloodshot.Transform3D, r: f32) {
+    let silk = 0xf7fafcu32
+    let hub = v(0.0, 0.0, 0.0)
+    for i in 0..9u64 {
+        let a = 0.698 * i.to_f32() + 0.2
+        let tip = v(r * std.f32.cos(a), r * std.f32.sin(a), 0.0)
+        b.tube(silk, p.point(hub), p.point(tip), 0.0095)
+        for k in 1..6u64 {
+            let q = r * k.to_f32() / 5.4
+            let c = a + 0.698
+            let m = a + 0.349
+            let one = v(q * std.f32.cos(a), q * std.f32.sin(a), 0.0)
+            let two = v(q * std.f32.cos(c), q * std.f32.sin(c), 0.0)
+            let sag = v(q * 0.88 * std.f32.cos(m), q * 0.88 * std.f32.sin(m), 0.0)
+            b.tube(silk, p.point(one), p.point(sag), 0.0075)
+            b.tube(silk, p.point(sag), p.point(two), 0.0075)
+        }
+    }
+    let round = bloodshot.Mesh3D.icosphere(1.0, 2u32).creased_normals(3.0)
+    let s = Batch {}
+    s.tube(silk, v(0.0, 0.0, 0.0), v(0.0, -0.46, 0.0), 0.0075)
+    s.shape(0x2a2f3a, at(0.0, -0.57, 0.0).scaled(0.115, 0.12, 0.10), round)
+    s.shape(0x2a2f3a, at(0.0, -0.455, 0.03).scaled(0.065, 0.055, 0.06), round)
+    for side in [-1.0f32, 1.0] {
+        s.shape(PAPER, at(0.027 * side, -0.455, 0.084).scaled(0.021, 0.023, 0.015), round)
+        s.shape(INK, at(0.027 * side, -0.455, 0.097).scaled(0.010, 0.012, 0.008), round)
+        for i in 0..4u64 {
+            let y = -0.50 - 0.035 * i.to_f32()
+            let knee = v(0.2 * side, y + 0.10 - 0.05 * i.to_f32(), 0.03)
+            s.tube(0x2a2f3a, v(0.07 * side, y, 0.02), knee, 0.0145)
+            s.tube(0x2a2f3a, knee, v(0.245 * side, y - 0.09 - 0.02 * i.to_f32(), 0.05), 0.011)
+        }
+    }
+    city.place(s.bake(mut g), bloodshot.Transform3D.compose(p, at(r * 0.35, -r * 0.55, 0.07)), Motion { kind: .Sway { axis: v(0.0, 0.0, 1.0), angle: 0.30, frequency: 3.53, phase: 0.3 } })
+}

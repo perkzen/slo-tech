@@ -1,4 +1,4 @@
-/// Parks, courtyards, rooftop services and the people along the quays.
+/// Trees, people and the unbranded blocks that fill the lots nobody else owns.
 namespace bloodshot.slotech
 
 pub struct Grove { pub crown: bloodshot.Mesh3D, pub shrub: bloodshot.Mesh3D }
@@ -48,6 +48,34 @@ pub fn Grove.person(g: Grove, mut b: Batch, p: bloodshot.V3, seed: u64) {
     b.shape(if seed % 3 == 0 { 0x825332 } else { 0x302722 }, bloodshot.Transform3D.compose(pole, at(0.0, 0.19, -0.004).scaled(0.027, 0.018, 0.029)), g.shrub)
 }
 
+/// A person in chosen colours. The pose puts the feet on the ground, facing +z.
+pub fn Grove.figure(g: Grove, mut b: Batch, pose: bloodshot.Transform3D, coat: u32, hat: u32) {
+    for i in 0..2u64 {
+        let side = i.to_f32() * 2.0 - 1.0
+        b.tube(0x2b3a52, pose.point(v(side * 0.014, 0.080, 0.0)), pose.point(v(side * 0.018, 0.008, side * 0.012)), 0.012 * pose.x.length())
+        b.tube(coat, pose.point(v(0.020 * side, 0.136, 0.0)), pose.point(v(0.041 * side, 0.082, 0.016)), 0.010 * pose.x.length())
+    }
+    torso(g, mut b, pose, coat, hat)
+}
+
+/// The same person sitting on an edge with both legs hanging over +z.
+pub fn Grove.seated(g: Grove, mut b: Batch, pose: bloodshot.Transform3D, coat: u32, hat: u32) {
+    let low = bloodshot.Transform3D.compose(pose, at(0.0, -0.066, 0.0))
+    for i in 0..2u64 {
+        let side = i.to_f32() * 2.0 - 1.0
+        b.tube(0x2b3a52, pose.point(v(side * 0.016, 0.008, 0.0)), pose.point(v(side * 0.018, 0.006, 0.055)), 0.012 * pose.x.length())
+        b.tube(0x2b3a52, pose.point(v(side * 0.018, 0.006, 0.055)), pose.point(v(side * 0.02, -0.062, 0.062)), 0.011 * pose.x.length())
+        b.tube(coat, low.point(v(0.022 * side, 0.136, 0.0)), low.point(v(0.030 * side, 0.092, 0.036)), 0.010 * pose.x.length())
+    }
+    torso(g, mut b, low, coat, hat)
+}
+
+priv fn torso(g: Grove, mut b: Batch, pose: bloodshot.Transform3D, coat: u32, hat: u32) {
+    b.shape(coat, bloodshot.Transform3D.compose(pose, at(0.0, 0.11, 0.0).scaled(0.035, 0.054, 0.025)), g.crown)
+    b.shape(0xe8a97e, bloodshot.Transform3D.compose(pose, at(0.0, 0.176, 0.0).scaled(0.027, 0.030, 0.027)), g.shrub)
+    b.shape(hat, bloodshot.Transform3D.compose(pose, at(0.0, 0.193, -0.002).scaled(0.034, 0.022, 0.036)), g.crown)
+}
+
 priv fn backdrop(mut b: Batch, grove: Grove, p: bloodshot.V3, w: f32, d: f32, seed: u64) {
     let walls = [0xe3d5bcu32, 0xdbdcd9, 0xc3b4a1, 0xfaf3e9, 0x7d8c96, 0xf1e3cc]
     let glass = [GLASS, 0x5f8380, DARK_GLASS, LIGHT_GLASS, 0x577482]
@@ -76,13 +104,9 @@ priv fn backdrop(mut b: Batch, grove: Grove, p: bloodshot.V3, w: f32, d: f32, se
     }
 }
 
-pub fn surroundings(mut b: Batch, grove: Grove, panorama: bool, city: City) {
+pub fn surroundings(mut b: Batch, grove: Grove, panorama: bool) {
     let xs = avenues()
     let zs = streets()
-    // Continue the district past the left edge of the wide opening shot.
-    b.pad(PAVING, v(-42.27, -0.078, 0.0), v(5.627, 0.122, 7.458), 0.205)
-    backdrop(mut b, grove, v(-42.27, 0.046, 0.0), 5.627, 7.458, 119)
-    if city.poster { zs.push(34.53) }
     for i in 0..(xs.len() - 1) {
         let left = xs[i]
         let right = xs[i + 1]
@@ -95,48 +119,36 @@ pub fn surroundings(mut b: Batch, grove: Grove, panorama: bool, city: City) {
             let d = front - back - 1.18
             let id = (i + 1) * 47 + j * 37
             // Cull neighbourhoods beyond both ends of the camera rail.
-            if !panorama && (x - w * 0.50 > 17.0 || x + w * 0.5 < -35.0 || z > 22.0 || z < -17.0) { continue }
-            if city.poster && j == 7 && (i < 2 || i > 4) { continue }
+            if !panorama && (x - w * 0.50 > 21.0 || x + w * 0.5 < -42.0 || z > 25.0) { continue }
             if j == 4 { continue }
             for n in 0..7u64 {
                 let t = chance(n, id) - 0.5
                 let pos = if n % 2 == 0 { v(x + t * (w - 0.4), 0.05, front - 0.785) } else { v(left + 0.79, 0.05, z + t * (d - 0.4)) }
                 grove.person(mut b, pos, id + n)
             }
-            // The offices, title square and castle own these lots.
-            if j == 3 && i <= 5 { continue }
-            if j == 2 && i >= 2 && i <= 4 { continue }
-            if j == 5 && i == 3 {
-                let offset = 1.814f32
-                grove.patch(mut b, v(x, 0.045, z + offset), v(w - 0.65, 1.21 - offset * 0.159, d - 0.5 - offset * 2.0), 130, 58)
+            // The mountains, the bay, the offices, title square and castle own these lots.
+            if j == 1 && i <= 3 || i <= 1 && j >= 5 { continue }
+            if j == 2 && (i == 1 || i == 5) || j == 5 && (i == 2 || i == 3) { continue }
+            // One more row of roofs behind the northern offices.
+            if j == 1 && i == 4 {
+                backdrop(mut b, grove, v(x, 0.045, -16.35), w, 2.9, id)
                 continue
             }
+            if j == 3 && i <= 5 { continue }
+            if j == 2 && i >= 2 && i <= 4 { continue }
             if j == 5 {
                 for a in 0..5u64 {
                     let mid = x + w * (a.to_f32() - 2.0) * 0.182
                     let shift = if i == 4 { 1.48f32 } else { 0.0 }
-                    if i != 2 && !(city.poster && i == 4) {
+                    if !(i == 4 && a < 2) {
                         b.house(v(mid, 0.046, back + 1.72 + shift), v(w * 0.18, 0.80 + 0.55 * chance(id, a), 1.46), id + 3 * a)
                     }
-                    let low = if city.poster && i == 4 { 0.37f32 } else { 0.0 }
-                    b.house(v(mid, 0.046, front - 2.08), v(w * 0.18, 0.81 + 0.49 * chance(a, id) - low, 1.34), id + 5 * a)
+                    b.house(v(mid, 0.046, front - 2.08), v(w * 0.18, 0.81 + 0.49 * chance(a, id), 1.34), id + 5 * a)
                     grove.tree(mut b, v(mid, 0.045, z - 0.3 + shift * 0.71), 1.04, id + 37 * a)
                 }
                 continue
             }
             backdrop(mut b, grove, v(x, 0.045, z), w, d, id)
         }
-    }
-    for i in 0..20u64 {
-        let side = if i < 10 { -1.0f32 } else { 1.0 }
-        let j = i % 10
-        let x = -6.13 + j.to_f32() * 1.351
-        if j == 4 || j == 5 { continue }
-        grove.tree(mut b, v(x, 0.08, side * 3.07), 0.39 + 0.27 * chance(i, 22), i + 12)
-    }
-    for i in 0..16u64 {
-        let side = if i < 8 { -1.0f32 } else { 1.0 }
-        let z = -2.55 + (i % 8).to_f32() * 0.73
-        grove.tree(mut b, v(side * 6.25, 0.08, z), 0.56 + 0.17 * chance(i, 206), i * 11)
     }
 }

@@ -154,10 +154,8 @@ pub fn aviary(mut city: City, mut g: bloodshot.Geometry3D, mut b: Batch, grove: 
     b.logo(inlay(mut g, "birdbuddy-name")?, at(11.57, 1.069, 2.923), 2.726, 0.045)
     b.box(0x599846, v(12.4, top + 0.122, 2.211), v(1.123, 0.246, 0.392))
     b.box(0x599846, v(9.164, top + 0.112, 0.72), v(0.6, 0.219, 0.592))
-    let loft = Office { w: 2.533, d: 2.68, floors: 6, style: 4, plant: true, pane: 0x537487 }
-    b.office(v(12.823, 0.048, -1.883), loft)
     b.office(v(9.837, 0.048, -1.994), Office { floors: 3, w: 2.20, d: 2.62, style: 0, plant: true, wall: 0xeddbc2 })
-    grove.patch(mut b, v(13.955, 0.045, 1.477), v(1.404, 1.27, 3.678), 18, 68)
+    grove.patch(mut b, v(13.955, 0.045, 0.12), v(1.404, 1.0, 0.94), 7, 68)
     grove.patch(mut b, v(8.344, 0.045, 0.038), v(0.376, 0.776, 6.27), 10, 201)
     city.place(feeder(mut g), porch(), Motion {})
     nest(mut b)

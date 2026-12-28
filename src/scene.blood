@@ -7,16 +7,27 @@ pub enum Shot { Tracking, Portrait, Poster, Panorama }
 pub struct FilmWorld { pub city: City, pub panel: bloodshot.MeshId, pub shot: Shot }
 
 pub fn build_world(mut g: bloodshot.Geometry3D, shot: Shot) -> FilmWorld needs { std.sys.Fs, bloodshot.Host } fails { bloodshot.Error } {
-    let poster = shot is .Poster
-    let city = City { poster }
+    let wide = shot is .Panorama || shot is .Poster
+    let city = City { poster: shot is .Poster }
     let b = Batch {}
-    road_plan(mut b, poster)
+    road_plan(mut b)
     let grove = nursery()
     let marks = load_marks(mut g)?
-    surroundings(mut b, grove, shot is .Panorama || poster, city)
+    surroundings(mut b, grove, wide)
     riverfront(mut b, grove)
     riverside_studios(mut city, mut g, mut b, grove)?
     skyline(mut city, mut g, mut b, grove)?
+    julian_alps(mut city, mut g, mut b, grove)?
+    railway(mut city, mut g, mut b, grove)?
+    coast(mut b, grove)
+    lipica(mut b, grove)
+    bear_country(mut b, grove)
+    wine_hill(mut b, grove)
+    klopotec(mut city, mut g, mut b, v(8.72, 0.05, -8.75))
+    members(mut city, mut g, mut b, grove)?
+    utilities(mut city, mut g, mut b, grove)?
+    maribor(mut city, mut g, mut b, grove)?
+    street_corners(mut city, mut g, mut b, grove)
     river_offices(mut city, mut g, mut b, grove)?
     dragons(mut city, mut g, mut b)?
     workshops(mut city, mut g, mut b, grove, marks)
@@ -26,9 +37,11 @@ pub fn build_world(mut g: bloodshot.Geometry3D, shot: Shot) -> FilmWorld needs {
     aviary(mut city, mut g, mut b, grove)?
     if shot is .Tracking || shot is .Panorama { instant_print(mut city, mut g, marks.birdbuddy)? }
     traffic(mut city, mut g, grove, marks.lpp)?
+    ai_offices(mut city, mut g, mut b, grove)?
+    building_site(mut city, mut g, mut b, grove)?
+    relief_map(mut city, mut g, grove)?
     city.park(b.town(mut g)?)
-    old_works(mut city, mut g, grove)?
-    title_district(mut city, mut g)
+    title_district(mut city, mut g, grove)
     for i in 0..city.blocks.len() {
         let p = city.blocks[i].model.props
         for j in 0..p.len() {
@@ -44,9 +57,10 @@ priv fn poster_time(m: Motion, now: f32) -> f32 {
     match m.kind {
         .Guard | .Jaw | .Beacon { .. } => 3.113
         .Detour { .. } | .Car { .. } | .Boat { .. } | .Cycle | .Pedal { .. } | .Queue => 4.857
-        .Clap { .. } => 4.017
         .Summit { .. } => 5.57
         .Medallion => 8.999
+        .Jumper => 1.36
+        .Buzz => 5.42
         _ => now
     }
 }

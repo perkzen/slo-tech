@@ -178,8 +178,8 @@ priv fn hold_up(mut city: City, mut g: bloodshot.Geometry3D, lpp: Kit) fails { b
     for sign in [-1.0f32, 1.0] {
         diversion.block(INK, at(0.924, 0.906 + 0.073 * sign, 0.102).rotated_about(v(0.0, 0.0, 1.0), -0.73 * sign), v(0.242, 0.083, 0.042))
     }
-    let road_sign = -2.126f32
-    city.place(diversion.bake(mut g), at(road_sign, 0.049, 11.344).yaw(0.204), Motion { kind: .Detour { height: 1.36 }, start: 2.963 })
+    // The board stands on the closed lane, right behind its cones.
+    city.place(diversion.bake(mut g), at(-0.62, 0.0, 12.60).yaw(0.204).scaled(0.72, 0.72, 0.72), Motion { kind: .Detour { height: 1.36 }, start: 2.963 })
 }
 
 pub fn traffic(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove, lpp: Kit) fails { bloodshot.Error } {
@@ -220,5 +220,5 @@ pub fn traffic(mut city: City, mut g: bloodshot.Geometry3D, grove: Grove, lpp: K
         }
     }
     ferry(mut city, mut g, grove, at(-23.3, -0.512, RIVER + 0.46), 0x167568)?
-    ferry(mut city, mut g, grove, at(7.25, -0.512, RIVER - 0.41).yaw(3.14159265), 0xc65034)?
+    ferry(mut city, mut g, grove, at(7.25, -0.512, RIVER + 0.70).yaw(3.14159265), 0xc65034)?
 }

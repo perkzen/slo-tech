@@ -1,0 +1,91 @@
+/// How the site moves: storeys, lids, turf, dust and cranes.
+namespace bloodshot.slotech
+
+/// Height of a shell between 0 and 1. It gains one floor per beat, quickly, and
+/// rests with a small overshoot before the next.
+priv fn floors(t: f32, start: f32, beat: f32) -> f32 {
+    let q = (t - start) / beat
+    let n = STOREYS.to_f32()
+    if q <= 0.0 { return 0.0 }
+    if q >= n { return 1.0 }
+    let whole = std.f32.floor(q)
+    let u = std.f32.min(1.0, (q - whole) * 1.55)
+    let ease = 1.0 - (1.0 - u) * (1.0 - u) * (1.0 - u) + 0.13 * std.f32.sin(3.141593 * u) * u
+    std.f32.min(1.012, (whole + ease) / n)
+}
+
+pub fn climb(t: f32, start: f32, beat: f32, height: f32) -> bloodshot.Transform3D {
+    at(0.0, height * (floors(t, start, beat) - 1.0), 0.0)
+}
+
+/// The loose load on top rides the same floors, then drops inside the walls.
+pub fn crew(t: f32, start: f32, beat: f32, height: f32, leave: f32) -> bloodshot.Transform3D {
+    let away = bloodshot.ease_at(bloodshot.Ease.CubicIn, narrow(t, leave, leave + 0.24))
+    let rise = narrow(t, start, start + 0.12)
+    at(0.0, (height - 0.355) * (floors(t, start, beat) - 1.0) - 0.42 * (1.0 - rise) - 0.62 * away, 0.0)
+}
+
+/// A deck that comes up tilted, breaks the surface at one end and settles level.
+pub fn lid(t: f32, start: f32, duration: f32, height: f32, tilt: f32) -> bloodshot.Transform3D {
+    let up = elastic(t, start, duration)
+    let level = bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(t, start + 0.58 * duration, start + 1.12 * duration))
+    at(0.0, height * (up - 1.0) - 0.055 * (1.0 - level), 0.0).rotated_about(v(0.0, 0.0, 1.0), -tilt * (1.0 - level))
+}
+
+/// Turf breaks loose, tips and falls into the pit.
+pub fn sod(dt: f32, depth: f32) -> bloodshot.Transform3D {
+    let u = bloodshot.ease_at(bloodshot.Ease.CubicIn, narrow(dt, 0.0, 0.3))
+    at(0.0, 0.05 * std.f32.sin(3.141593 * narrow(dt, 0.0, 0.16)) - depth * u, 0.0).rotated_about(v(0.4, 0.0, 1.0).unit(), 0.36 * u)
+}
+
+/// How long the park takes to swallow its map.
+pub const SUBSIDES: f32 = 0.62
+
+/// The ground gives way from the west. A plate on top tips after it, hinged at
+/// its eastern edge, and then slides under.
+pub fn subside(dt: f32, hinge: f32) -> bloodshot.Transform3D {
+    let tip = 0.42 * bloodshot.ease_at(bloodshot.Ease.CubicIn, narrow(dt, 0.0, 0.50))
+    let drop = 1.42 * bloodshot.ease_at(bloodshot.Ease.CubicIn, narrow(dt, 0.20, SUBSIDES))
+    bloodshot.Transform3D.compose(at(hinge, -drop, 0.0).rotated_about(v(0.0, 0.0, 1.0), tip), at(-hinge, 0.0, 0.0))
+}
+
+/// A gauge that gains one notch per beat and tops out at `full`.
+pub fn charge(t: f32, full: f32) -> bloodshot.Transform3D {
+    let notches = 24.0f32
+    let q = std.f32.min(notches + 0.9, std.f32.max(1.0, notches - (full - t) / BEAT))
+    let n = std.f32.floor(q)
+    let level = (n - 1.0 + bloodshot.ease_at(bloodshot.Ease.Smoothstep, narrow(q - n, 0.0, 0.35))) / notches
+    bloodshot.Transform3D {}.scaled(1.0, std.f32.max(0.02, level), 1.0)
+}
+
+pub fn puff(dt: f32, rise: f32) -> bloodshot.Transform3D {
+    let u = narrow(dt, 0.0, 0.62)
+    let s = std.f32.max(0.004, std.f32.sin(3.141593 * std.f32.sqrt(u)))
+    at(0.0, rise * u, 0.0).scaled(s, s, s)
+}
+
+/// A crane unfolds at this height, so its load never passes through the ground.
+priv const FOLDED: f32 = 1.46
+
+/// How far the jib has unfolded, from 0 to 1 and back again.
+priv fn unfolded(t: f32, start: f32, leave: f32) -> f32 {
+    let away = bloodshot.ease_at(bloodshot.Ease.CubicIn, narrow(t, leave, leave + 0.27))
+    std.f32.max(0.004, elastic(t, start, 0.26) * (1.0 - away))
+}
+
+/// Height of the slewing ring above the base.
+priv fn ring(t: f32, start: f32, height: f32, leave: f32) -> f32 {
+    let up = elastic(t, start + 0.13, 0.62)
+    let away = bloodshot.ease_at(bloodshot.Ease.CubicIn, narrow(t, leave + 0.10, leave + 0.46))
+    (FOLDED * narrow(t, start, start + 0.12) + (height - FOLDED) * up) * (1.0 - away)
+}
+
+/// Telescopes out of its base and back down when the job is done.
+pub fn mast(t: f32, start: f32, height: f32, leave: f32) -> bloodshot.Transform3D {
+    at(0.0, ring(t, start, height, leave) - height - 0.07, 0.0)
+}
+
+pub fn slew(t: f32, start: f32, height: f32, leave: f32, angle: f32, sweep: f32) -> bloodshot.Transform3D {
+    let k = unfolded(t, start, leave)
+    at(0.0, ring(t, start, height, leave) - height, 0.0).yaw(angle + sweep * std.f32.sin(1.47 * (t - start) - 0.9)).scaled(k, k, k)
+}

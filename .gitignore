@@ -2,6 +2,7 @@
 .env
 .env.*
 node_modules/
+__pycache__/
 .build/
 target/
 renders/
